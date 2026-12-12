@@ -16,7 +16,9 @@ const normPhone = (p) =>
 const getPayload = async (orderId) => {
   const orderResult = await pool.query(
     `SELECT id, user_id, name, phone, email, city, shipping_address, delivery_option,
-            payment_method, subtotal, shipping_cost, total, status, created_at
+            payment_method, payment_status, subtotal, shipping_cost, vat_rate, vat_amount,
+            total, status, created_at, payment_due_at,
+            courier_provider, courier_tracking_code, courier_status
      FROM orders WHERE id = $1;`,
     [orderId],
   );

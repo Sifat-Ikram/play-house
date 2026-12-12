@@ -52,7 +52,23 @@ const returnSchema = z.object({
 
 const trackSchema = z.object({
   order_id: z.coerce.number().int().positive(),
-  phone: z.string().trim().min(6).max(20),
+  phone: z.string().trim().min(6).max(20).optional().default(""),
+  token: z.string().trim().max(400).optional().default(""),
+});
+
+const deliveryZoneSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .pipe(z.string().regex(/^[A-Z0-9_]{2,40}$/, "Use A-Z, 0-9 and _ only")),
+  label_en: z.string().trim().min(2).max(60),
+  label_bn: z.string().trim().max(60).optional().default(""),
+  cities: z.array(z.string().trim().min(1).max(80)).max(200).optional().default([]),
+  cost: z.coerce.number().min(0).max(100000),
+  eta_days: z.string().trim().max(40).optional().default(""),
+  is_default: z.boolean().optional().default(false),
+  is_active: z.boolean().optional().default(true),
 });
 
 module.exports = {
@@ -65,4 +81,5 @@ module.exports = {
   addressSchema,
   returnSchema,
   trackSchema,
+  deliveryZoneSchema,
 };

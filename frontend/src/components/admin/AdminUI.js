@@ -19,7 +19,7 @@ import {
 import useAdminApi from "./useAdminApi";
 
 export const inputClass =
-  "w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]";
+  "w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ";
 
 export const inputStyle = {
   borderColor: "var(--ph-border)",

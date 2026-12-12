@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import {
   FiClock,
   FiCheckCircle,
@@ -14,6 +14,7 @@ import {
 } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
 import { Modal } from "@/components/admin/AdminUI";
+import { paymentLabel, paymentStyle } from "@/components/admin/paymentStatus";
 
 const baseUrl =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -138,6 +139,103 @@ export default function TrackResult({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // An order is held only while its payment window is open. Payments can be
+  // finished from this page too, so a closed tab never leaves an order stuck.
+  const deadline = data.payment_due_at ? new Date(data.payment_due_at) : null;
+  const windowClosed = !!deadline && deadline.getTime() < Date.now();
+  const payable =
+    data.status === "pending" &&
+    ["unpaid", "pending", "failed", "cancelled"].includes(
+      data.payment_status,
+    ) &&
+    !windowClosed;
+
+  const needsManualPayment =
+    ["bkash", "nagad"].includes(data.payment_method) && payable;
+  const needsCardPayment = data.payment_method === "card" && payable;
+
+  const [manualAccount, setManualAccount] = useState(null);
+  const [payFrom, setPayFrom] = useState("");
+  const [payTrx, setPayTrx] = useState("");
+  const [payError, setPayError] = useState("");
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardError, setCardError] = useState("");
+
+  useEffect(() => {
+    if (!needsManualPayment) return;
+    let cancelled = false;
+    fetch(`${baseUrl}/storefront/config`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.data) {
+          setManualAccount(json.data.payments?.[data.payment_method] || null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [needsManualPayment, data.payment_method]);
+
+  const submitManualPayment = async () => {
+    setPayError("");
+    if (!payFrom.trim() || !payTrx.trim()) {
+      setPayError("Enter the number you paid from and the TrxID.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await fetch(`${baseUrl}/payments/manual`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: data.id,
+          method: data.payment_method,
+          sender_number: payFrom.trim(),
+          transaction_id: payTrx.trim(),
+          phone: data.phone,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Could not submit payment");
+
+      setPayFrom("");
+      setPayTrx("");
+      Swal.fire({
+        icon: "success",
+        title: "Payment submitted",
+        text: "We will verify your transaction and email you shortly.",
+        confirmButtonColor: "#F5A623",
+      });
+      onChanged?.();
+    } catch (e) {
+      setPayError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startCardPayment = async () => {
+    setCardError("");
+    setCardBusy(true);
+    try {
+      const res = await fetch(`${baseUrl}/payments/card/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: data.id, phone: data.phone }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.data?.gateway_url) {
+        throw new Error(json.message || "Could not start the card payment");
+      }
+      window.location.assign(json.data.gateway_url);
+    } catch (e) {
+      setCardError(e.message);
+      setCardBusy(false);
+    }
+  };
+
   const submitReturn = async () => {
     setBusy(true);
     setError("");
@@ -181,6 +279,18 @@ export default function TrackResult({
             Placed {fmt(data.created_at)} · BDT{" "}
             {Number(data.total).toLocaleString()}
           </p>
+          {data.payment_status && (
+            <span
+              className="mt-2 inline-block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide"
+              style={{
+                backgroundColor: paymentStyle(data.payment_status).bg,
+                color: paymentStyle(data.payment_status).color,
+                fontFamily: "var(--font-body)",
+              }}
+            >
+              {paymentLabel(data.payment_status)} · {data.payment_method}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {invoiceHref && (
@@ -213,6 +323,23 @@ export default function TrackResult({
 
       <OrderTimeline history={data.history} />
 
+      {data.courier_tracking_code && (
+        <div
+          className="mt-4 rounded-xl p-3 text-xs"
+          style={{
+            backgroundColor: "var(--ph-primary-soft)",
+            color: "var(--ph-text)",
+            fontFamily: "var(--font-body)",
+          }}
+        >
+          Courier {data.courier_provider === "steadfast" ? "(Steadfast) " : ""}
+          tracking code: <b>{data.courier_tracking_code}</b>
+          {data.courier_status
+            ? ` · ${data.courier_status.replace(/_/g, " ")}`
+            : ""}
+        </div>
+      )}
+
       {data.can_return && data.return_deadline && (
         <p
           className="mt-4 text-[11px] text-[var(--ph-text-faint)]"
@@ -221,6 +348,151 @@ export default function TrackResult({
           You can request a return until{" "}
           {new Date(data.return_deadline).toLocaleDateString("en-GB")}.
         </p>
+      )}
+
+      {needsCardPayment && (
+        <div
+          className="mt-5 rounded-2xl border p-4"
+          style={{ borderColor: "var(--ph-border)" }}
+        >
+          <h3
+            className="mb-1 text-sm font-semibold text-[var(--ph-text)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            Complete your payment
+          </h3>
+          <p
+            className="mb-3 text-xs text-[var(--ph-text-soft)]"
+            style={{ fontFamily: "var(--font-body)" }}
+          >
+            Your order is reserved. Pay <b>BDT {data.total ? Number(data.total).toLocaleString() : ""}</b>{" "}
+            with your card to confirm it.
+            {deadline && (
+              <>
+                {" "}Pay before <b>{fmt(deadline)}</b>.
+              </>
+            )}
+          </p>
+          {cardError && (
+            <p className="mb-2 text-xs font-semibold text-[var(--ph-coral)]">
+              {cardError}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={startCardPayment}
+            disabled={cardBusy}
+            className="rounded-full px-5 py-2.5 text-xs font-bold text-[#1E2B2B] disabled:opacity-60"
+            style={{
+              backgroundColor: "var(--ph-primary)",
+              fontFamily: "var(--font-body)",
+            }}
+          >
+            {cardBusy ? "Opening payment..." : "Pay with card"}
+          </button>
+        </div>
+      )}
+
+      {needsManualPayment && (
+        <div
+          className="mt-5 rounded-2xl border p-4"
+          style={{ borderColor: "var(--ph-border)" }}
+        >
+          <h3
+            className="mb-1 text-sm font-semibold text-[var(--ph-text)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            Complete your payment
+          </h3>
+          <p
+            className="mb-3 text-xs text-[var(--ph-text-soft)]"
+            style={{ fontFamily: "var(--font-body)" }}
+          >
+            Send <b>BDT {Number(data.total).toLocaleString()}</b> to{" "}
+            <b>{manualAccount?.account_number || "our bKash/Nagad number"}</b>{" "}
+            ({manualAccount?.account_type || "personal"}), then enter the TrxID.
+            {deadline && (
+              <>
+                {" "}Pay before <b>{fmt(deadline)}</b>.
+              </>
+            )}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              value={payFrom}
+              onChange={(e) => setPayFrom(e.target.value)}
+              placeholder="Number you paid from"
+              className="w-full rounded-full border px-4 py-2.5 text-sm outline-none"
+              style={{
+                borderColor: "var(--ph-border)",
+                backgroundColor: "var(--ph-bg)",
+                color: "var(--ph-text)",
+                fontFamily: "var(--font-body)",
+              }}
+            />
+            <input
+              value={payTrx}
+              onChange={(e) => setPayTrx(e.target.value)}
+              placeholder="TrxID"
+              maxLength={30}
+              className="w-full rounded-full border px-4 py-2.5 text-sm uppercase tracking-wide outline-none"
+              style={{
+                borderColor: "var(--ph-border)",
+                backgroundColor: "var(--ph-bg)",
+                color: "var(--ph-text)",
+                fontFamily: "var(--font-body)",
+              }}
+            />
+            <button
+              type="button"
+              onClick={submitManualPayment}
+              disabled={busy}
+              className="shrink-0 rounded-full px-5 py-2.5 text-xs font-bold text-[#1E2B2B] disabled:opacity-60"
+              style={{
+                backgroundColor: "var(--ph-primary)",
+                fontFamily: "var(--font-body)",
+              }}
+            >
+              {busy ? "Submitting..." : "Submit payment"}
+            </button>
+          </div>
+          {payError && (
+            <p className="mt-2 text-xs font-semibold text-[var(--ph-coral)]">
+              {payError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {windowClosed &&
+        ["card", "bkash", "nagad"].includes(data.payment_method) &&
+        data.payment_status !== "paid" && (
+          <div
+            className="mt-5 rounded-2xl p-3 text-xs"
+            style={{
+              backgroundColor: "#FFE7E3",
+              color: "#8A3320",
+              fontFamily: "var(--font-body)",
+            }}
+          >
+            The payment window for this order has closed. The order is cancelled
+            and the stock is released. Please place a new order if you still want
+            these toys.
+          </div>
+        )}
+
+      {data.payment_status === "pending_verification" && (
+        <div
+          className="mt-5 rounded-2xl p-3 text-xs"
+          style={{
+            backgroundColor: "#FFF3D6",
+            color: "#8A4A0C",
+            fontFamily: "var(--font-body)",
+          }}
+        >
+          Your payment is under review. We will email you as soon as it is
+          verified.
+        </div>
       )}
 
       {data.return_request && (
@@ -314,7 +586,7 @@ export default function TrackResult({
           rows={3}
           maxLength={500}
           placeholder="Anything else we should know? (optional)"
-          className="mt-4 w-full resize-none rounded-2xl border px-4 py-3 text-sm outline-none focus:border-[var(--ph-primary)]"
+          className="mt-4 w-full resize-none rounded-2xl border px-4 py-3 text-sm outline-none"
           style={{
             borderColor: "var(--ph-border)",
             backgroundColor: "var(--ph-bg)",

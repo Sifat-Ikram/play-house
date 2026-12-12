@@ -21,6 +21,7 @@ import {
   toastSuccess,
   toastError,
 } from "@/components/admin/confirmStatus";
+import { paymentLabel, paymentStyle } from "@/components/admin/paymentStatus";
 
 const STATUS_OPTIONS = STATUS_TABS.filter((t) => t.key !== "all").map((t) => ({
   value: t.key,
@@ -240,6 +241,15 @@ export default function AdminOrdersPage() {
 
                     <td className="px-4 py-3 font-semibold text-[var(--ph-text)]">
                       BDT {Number(o.total).toLocaleString()}
+                      <span
+                        className="mt-1 block w-fit rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                        style={{
+                          backgroundColor: paymentStyle(o.payment_status).bg,
+                          color: paymentStyle(o.payment_status).color,
+                        }}
+                      >
+                        {paymentLabel(o.payment_status)}
+                      </span>
                     </td>
 
                     <td className="px-4 py-3">

@@ -327,7 +327,7 @@ const AIAssistantContent = ({ initialProducts = [] }) => {
             placeholder="Ask me about any toy..."
             disabled={isLoading}
             rows={3}
-            className="flex-1 resize-none overflow-y-auto rounded-2xl border px-4 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]"
+            className="flex-1 resize-none overflow-y-auto rounded-2xl border px-4 py-3 text-sm outline-none transition-colors"
             style={{
               borderColor: "var(--ph-border)",
               backgroundColor: "var(--ph-surface)",

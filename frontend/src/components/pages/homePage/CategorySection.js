@@ -32,7 +32,7 @@ const CategorySection = () => {
     if (isLoading) {
         return (
             <section className="bg-[var(--ph-primary-soft)] py-6 sm:py-8 md:py-10">
-                <div className="w-5/6 lg:w-11/12 mx-auto">
+                <div className="ph-shell">
                     <div className="flex items-center justify-between mb-4 sm:mb-6">
                         <div className="w-28 sm:w-36 h-5 sm:h-7 bg-[var(--ph-border)] rounded animate-pulse" />
                         <div className="w-20 h-8 bg-[var(--ph-border)] rounded-full animate-pulse" />
@@ -73,7 +73,7 @@ const CategorySection = () => {
 
     return (
         <section className="py-6 sm:py-8 md:py-10">
-            <div className="w-5/6 lg:w-11/12 mx-auto">
+            <div className="ph-shell">
                 {/* Section Header */}
                 <div className="flex items-center justify-between mb-4 sm:mb-6">
                     <SectionHeader

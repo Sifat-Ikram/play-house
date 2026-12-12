@@ -19,7 +19,7 @@ const listOrders = async (status, q) => {
     `
     SELECT
       o.id, o.user_id, o.name, o.email, o.phone, o.city, o.total, o.status,
-      o.payment_method, o.created_at,
+      o.payment_method, o.payment_status, o.created_at,
       (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id)::int AS item_count
     FROM orders o
     WHERE ($1::text IS NULL OR o.status = $1::text)
@@ -89,7 +89,26 @@ const getOrderDetail = async (id) => {
     [id],
   );
 
-  return { ...order, items: items.rows, return_request: ret.rows[0] || null };
+  const payments = await pool.query(
+    `SELECT id, method, amount, sender_number, transaction_id, gateway_txn_id,
+            status, admin_note, verified_at, created_at
+     FROM payment_transactions WHERE order_id = $1 ORDER BY created_at DESC;`,
+    [id],
+  );
+
+  const refunds = await pool.query(
+    `SELECT id, amount, note, created_at FROM payment_refunds
+     WHERE order_id = $1 ORDER BY created_at DESC;`,
+    [id],
+  );
+
+  return {
+    ...order,
+    items: items.rows,
+    return_request: ret.rows[0] || null,
+    payment_transactions: payments.rows,
+    refunds: refunds.rows,
+  };
 };
 
 const updateOrderStatus = async (id, newStatus) => {

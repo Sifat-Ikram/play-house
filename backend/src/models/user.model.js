@@ -1,4 +1,10 @@
+const crypto = require("crypto");
 const { pool } = require("../config/db");
+
+const USER_FIELDS = ["name", "email", "phone_number", "addresses"];
+
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(String(token)).digest("hex");
 
 const createUser = async (data) => {
   const query = `
@@ -30,15 +36,27 @@ const getUserById = async (id) => {
   return result.rows[0];
 };
 
+const getUserRole = async (id) => {
+  const result = await pool.query(`SELECT role FROM users WHERE id = $1;`, [id]);
+  return result.rows[0]?.role ?? null;
+};
+
 const updateUser = async (id, data) => {
   const fields = [];
   const values = [];
   let index = 1;
 
   for (const [key, value] of Object.entries(data)) {
+    if (!USER_FIELDS.includes(key)) continue;
     fields.push(`${key} = $${index}`);
     values.push(value);
     index++;
+  }
+
+  if (fields.length === 0) {
+    const error = new Error("No valid fields to update");
+    error.statusCode = 400;
+    throw error;
   }
 
   values.push(id);
@@ -66,19 +84,23 @@ const saveRefreshToken = async (userId, token, expiresAt) => {
     VALUES ($1, $2, $3)
     RETURNING *;
   `;
-  const result = await pool.query(query, [userId, token, expiresAt]);
+  const result = await pool.query(query, [
+    userId,
+    hashToken(token),
+    expiresAt,
+  ]);
   return result.rows[0];
 };
 
 const findRefreshToken = async (token) => {
   const query = `SELECT * FROM refresh_tokens WHERE token = $1;`;
-  const result = await pool.query(query, [token]);
+  const result = await pool.query(query, [hashToken(token)]);
   return result.rows[0];
 };
 
 const deleteRefreshToken = async (token) => {
   const query = `DELETE FROM refresh_tokens WHERE token = $1 RETURNING *;`;
-  const result = await pool.query(query, [token]);
+  const result = await pool.query(query, [hashToken(token)]);
   return result.rows[0];
 };
 
@@ -86,6 +108,7 @@ module.exports = {
   createUser,
   getUserByEmail,
   getUserById,
+  getUserRole,
   updateUser,
   deleteUser,
   saveRefreshToken,

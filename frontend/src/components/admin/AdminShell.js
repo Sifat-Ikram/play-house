@@ -14,6 +14,8 @@ import {
   FiBox,
   FiShoppingBag,
   FiShoppingCart,
+  FiCreditCard,
+  FiMapPin,
   FiLogOut,
   FiMenu,
   FiX,
@@ -41,6 +43,18 @@ const NAV = [
   { href: "/admin/colors", label: "Add Colour", icon: FiDroplet },
   { href: "/admin/materials", label: "Add Material", icon: FiBox },
   { href: "/admin/orders", label: "Orders", icon: FiShoppingBag },
+  {
+    href: "/admin/payments",
+    label: "Payments",
+    icon: FiCreditCard,
+    adminOnly: true,
+  },
+  {
+    href: "/admin/delivery-zones",
+    label: "Delivery Zones",
+    icon: FiMapPin,
+    adminOnly: true,
+  },
   { href: "/admin/carts", label: "Carts", icon: FiShoppingCart },
 ];
 
@@ -231,7 +245,7 @@ const AdminShell = ({ children }) => {
         </header>
 
         {user.role === "viewer" && (
-          <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+          <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 2xl:max-w-[1560px]">
             <div
               className="rounded-xl px-4 py-2.5 text-xs font-semibold"
               style={{ backgroundColor: "#FFF3D6", color: "#B97A0A" }}
@@ -242,7 +256,7 @@ const AdminShell = ({ children }) => {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 sm:py-8 2xl:max-w-[1560px]">
           {children}
         </main>
       </div>

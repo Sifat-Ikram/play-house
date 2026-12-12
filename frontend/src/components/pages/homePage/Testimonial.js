@@ -37,7 +37,7 @@ const Testimonial = () => {
 
   return (
     <section className="w-full py-8 sm:py-12 md:py-14">
-      <div className="w-5/6 lg:w-11/12 mx-auto">
+      <div className="ph-shell">
         {/* Section Header */}
         <div className="flex items-center justify-between mb-6 sm:mb-8">
           <SectionHeader

@@ -44,10 +44,18 @@ describe("rateLimit middleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  test("fails open if the database errors", async () => {
+  test("keeps limiting in memory when the database errors", async () => {
     pool.query.mockRejectedValue(new Error("db down"));
+    const strict = rateLimit({ name: "fallback", max: 2, windowMinutes: 15 });
+
+    await strict({ ip: "9.9.9.9" }, makeRes(), jest.fn());
+    await strict({ ip: "9.9.9.9" }, makeRes(), jest.fn());
+
     const next = jest.fn();
-    await limiter({ ip: "1.1.1.1" }, makeRes(), next);
-    expect(next).toHaveBeenCalled();
+    const res = makeRes();
+    await strict({ ip: "9.9.9.9" }, res, next);
+
+    expect(res.statusCode).toBe(429);
+    expect(next).not.toHaveBeenCalled();
   });
 });

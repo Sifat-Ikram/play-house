@@ -285,7 +285,7 @@ const ProductPageHeader = ({
           {meta.emoji}
         </motion.div>
 
-        <div className="relative z-10 w-11/12 max-w-[1400px] mx-auto py-5 sm:py-7 md:py-9 lg:py-12">
+        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-5 sm:py-7 md:py-9 lg:px-8 lg:py-12">
           <nav
             aria-label="Breadcrumb"
             className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] md:text-xs mb-2.5 sm:mb-3 md:mb-4"
@@ -373,7 +373,7 @@ const ProductPageHeader = ({
 
       {/* ---------------- Toolbar ---------------- */}
       <div className="sticky top-0 z-30 border-b border-[var(--ph-border)] bg-[var(--ph-surface)]/95 backdrop-blur-sm">
-        <div className="w-11/12 mx-auto py-2.5 sm:py-3 md:py-3.5 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3 lg:px-8 md:py-3.5">
           <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3.5 min-w-0">
             <motion.button
               whileHover={{ scale: 1.06 }}

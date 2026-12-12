@@ -108,7 +108,7 @@ const RegisterPage = () => {
                 placeholder="Full name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-full border pl-11 pr-4 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]"
+                className="w-full rounded-full border pl-11 pr-4 py-3 text-sm outline-none transition-colors"
                 style={{
                   borderColor: "var(--ph-border)",
                   backgroundColor: "var(--ph-bg)",
@@ -125,7 +125,7 @@ const RegisterPage = () => {
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-full border pl-11 pr-4 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]"
+                className="w-full rounded-full border pl-11 pr-4 py-3 text-sm outline-none transition-colors"
                 style={{
                   borderColor: "var(--ph-border)",
                   backgroundColor: "var(--ph-bg)",
@@ -142,7 +142,7 @@ const RegisterPage = () => {
                 placeholder="Password (min. 6 characters)"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-full border pl-11 pr-11 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]"
+                className="w-full rounded-full border pl-11 pr-11 py-3 text-sm outline-none transition-colors"
                 style={{
                   borderColor: "var(--ph-border)",
                   backgroundColor: "var(--ph-bg)",

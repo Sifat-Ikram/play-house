@@ -1,4 +1,6 @@
 const userModel = require("../models/user.model");
+const orderModel = require("../models/order.model");
+const addressModel = require("../models/address.model");
 
 const getProfile = async (userId) => {
   const user = await userModel.getUserById(userId);
@@ -10,6 +12,29 @@ const getProfile = async (userId) => {
   }
 
   return user;
+};
+
+// One request powers the whole customer dashboard: profile, order stats,
+// recent orders and saved addresses.
+const getDashboard = async (userId) => {
+  const [profile, stats, orders, addresses] = await Promise.all([
+    getProfile(userId),
+    orderModel.getOrderSummary(userId),
+    orderModel.getOrdersByUserId(userId),
+    addressModel.list(userId),
+  ]);
+
+  return {
+    profile,
+    stats: {
+      total_orders: Number(stats.total_orders) || 0,
+      active_orders: Number(stats.active_orders) || 0,
+      delivered_orders: Number(stats.delivered_orders) || 0,
+      total_spent: Number(stats.total_spent) || 0,
+    },
+    recent_orders: orders.slice(0, 5),
+    addresses,
+  };
 };
 
 const updateProfile = async (userId, data) => {
@@ -53,6 +78,7 @@ const deleteProfile = async (userId) => {
 
 module.exports = {
   getProfile,
+  getDashboard,
   updateProfile,
   deleteProfile,
 };

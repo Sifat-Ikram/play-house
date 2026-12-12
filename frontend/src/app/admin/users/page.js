@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import useAdminApi from "@/components/admin/useAdminApi";
 import { useAuth } from "@/provider/AuthProvider";
 import { PageHeader, Card, Dropdown } from "@/components/admin/AdminUI";

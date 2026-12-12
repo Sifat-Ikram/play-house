@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmAction } from "@/lib/swal";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiTrash2,
@@ -57,7 +59,14 @@ export default function AdminCartsPage() {
   };
 
   const remove = async (item) => {
-    if (!window.confirm(`Remove "${item.product_name}" from this cart?`))
+    if (
+      !(await confirmAction({
+        title: "Remove this item?",
+        text: `Remove "${item.product_name}" from this cart?`,
+        confirmText: "Remove",
+        danger: true,
+      }))
+    )
       return;
     try {
       await api(`/admin/carts/${item.id}`, { method: "DELETE" });

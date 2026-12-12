@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmAction } from "@/lib/swal";
+
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -52,7 +54,15 @@ export default function AdminProductDetailPage() {
   };
 
   const handleDeleteInventory = async (inv) => {
-    if (!window.confirm("Delete this inventory and its images?")) return;
+    if (
+      !(await confirmAction({
+        title: "Delete this inventory?",
+        text: "Its images will be deleted too. This cannot be undone.",
+        confirmText: "Delete",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api(`/admin/inventory/${inv.id}`, { method: "DELETE" });
       await load();

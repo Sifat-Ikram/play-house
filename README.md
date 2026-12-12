@@ -44,13 +44,19 @@ Log in with the demo account below. Staff roles are redirected straight to the *
 - **Persistent cart for guests and logged-in users** (cookie/localStorage token + user-based cart, auto-merge on login)
 - **Checkout for guests and authenticated users**, auto-filled from the user's **default saved address**
 - **Saved addresses**: up to 5 per user, choose a default, one-tap selection at checkout
-- **Transactional order placement**: real-time stock validation, server-side shipping cost calculation, price snapshot, automatic stock deduction and cart clearing
+- **Transactional order placement**: real-time stock validation, server-side shipping cost from admin delivery zones, VAT from `VAT_RATE`, price snapshot, automatic stock deduction and cart clearing
 - **Order tracking timeline** (Placed → Confirmed → Shipped → Delivered, plus Cancelled / Return states) driven by a database trigger that logs every status change
-- **Track Order page** for everyone: guests track with order number + phone (their recent orders are remembered in the browser), logged-in users see all their orders
+- **Track Order page** for everyone: guests track with order number + phone, plus an optional one-time code by email or SMS (`TRACK_OTP_REQUIRED`); recent orders are remembered in the browser, and logged-in users see all their orders
 - **Return requests**: logged-in users can request a return within **7 days of delivery**, with a reason and note; admins approve from the dashboard
 - **Printable invoice** page (Print / Save as PDF) with no paid service needed
 - **My Orders & Order Detail** pages
-- Payment: Cash on Delivery (card UI ready for gateway integration)
+- Payment: Cash on Delivery, bKash/Nagad manual transfer with admin verification, card via SSLCommerz (real sandbox when keys are set, local mock gateway otherwise)
+- **Order-first payment lifecycle**: the order is created first and holds its stock, then the customer pays. A card order waits 30 minutes, a bKash/Nagad order waits 24 hours. After the deadline the order is cancelled and the stock goes back.
+- **Payment retry from the tracking page**: an unpaid card order shows a "Pay with card" button, so a closed tab does not strand the order
+- **Payment verification rules**: a manual payment waits for one admin decision, a rejection needs a reason, and only the first valid approval can mark the order paid
+- **Awaiting payment list** in the admin panel for orders that still need money
+- **Back-in-stock alerts**: a sold-out variant shows **Notify Me**; a subscriber gets one email when the stock returns
+- **Order notices**: placed, verified, shipped and refunded events send email (SMTP or Resend) and SMS when configured, and every send is logged in `notifications`
 
 ### Authentication & Account
 - **JWT auth**: 15-minute access token, 30-day refresh token with rotation
@@ -89,6 +95,10 @@ Role-protected panel (`/admin`). Permissions are verified **server-side from the
 - **Brands, Categories, Colours, Materials**: add, edit, delete with image upload; colours support a picker and manual hex input
 - **Orders**: status tabs (**All, Pending, Confirmed, Shipped, Delivered, Cancelled, Return Requested, Returned, Refunded**) with live counts, search, expandable item preview, **inline status change** guarded by a SweetAlert2 confirmation
 - **Return requests** shown on the order detail page
+- **Courier booking (Steadfast)**: book a parcel from the order page, keep the consignment and tracking code, and sync its status back to the order; hidden until keys are set
+- **Delivery zones**: add, edit and delete zones with cost and ETA, one default, and the last active default is protected
+- **Payments page**: filter by status, verify or reject a manual payment, read the awaiting-payment list, run the expiry sweep and record a refund (admin only)
+- **AI image search for inventory**: search product images on the web with SerpAPI, then upload the chosen ones to Cloudinary
 - **Smart stock handling**: cancelling, returning or refunding restores stock; re-activating deducts it again with a safety check
 - **Carts**: view all guest and user carts grouped by owner, update quantities or remove items
 - **Users**: list with role management (admin only)
@@ -101,7 +111,7 @@ Role-protected panel (`/admin`). Permissions are verified **server-side from the
 - **Zod request validation** on sensitive endpoints
 - Passwords hashed with bcrypt; reset tokens stored as SHA-256 hashes
 - Order tracking answers identically for "wrong ID" and "wrong phone" to avoid order enumeration
-- **Automated backend tests** using Jest for AI product filtering, order logic, request validation, rate limiting and role-based permissions (25 tests passing)
+- **Automated backend tests** using Jest for AI product filtering, order logic, request validation, rate limiting and role-based permissions (39 tests passing across 6 suites)
 
 ### UI / UX
 - Fully responsive (mobile, tablet, desktop)
@@ -114,6 +124,19 @@ Role-protected panel (`/admin`). Permissions are verified **server-side from the
 
 - **Informational pages**: FAQ, Privacy Policy, Terms & Conditions, Shipping & Returns, and Contact
 - **Search engine optimization**: sitemap, robots.txt and structured data for improved discoverability
+- Per-page metadata with canonical URLs, Open Graph and Twitter cards
+- JSON-LD structured data: `Organization`, `WebSite` (with search action), `Product` and `BreadcrumbList`
+- `robots.txt` keeps admin, checkout, account and auth pages out of search results
+
+### ⚡ Performance & Accessibility
+- AVIF/WebP image delivery through `next/image`, with lazy loading and responsive `sizes`
+- The Lottie player loads in its own chunk after first paint
+- `optimizePackageImports` for `react-icons`, `framer-motion` and `lodash`
+- Security headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options`) and no `X-Powered-By` header
+- Skip-to-content link, visible keyboard focus rings, labelled icon buttons and form fields
+- `prefers-reduced-motion` support and WCAG AA text contrast on the brand palette
+
+> Handover notes, environment variables and the QA checklist are in [HANDOVER.md](./HANDOVER.md).
 
 ---
 
@@ -126,8 +149,8 @@ Role-protected panel (`/admin`). Permissions are verified **server-side from the
 | **Database** | PostgreSQL (Neon), including triggers and transactions |
 | **Auth** | JWT (access + refresh), bcryptjs, role-based middleware |
 | **AI** | OpenRouter (free LLM models) |
-| **Email** | Gmail SMTP via Nodemailer (password reset) |
-| **Media** | ImageKit (image upload & hosting) |
+| **Email** | SMTP via Nodemailer, or Resend (order, payment and password-reset mail) |
+| **Media** | ImageKit (catalog uploads), Cloudinary (collected images), SerpAPI (image search) |
 | **Deployment** | Vercel |
 
 ---
@@ -163,7 +186,9 @@ backend/ (Express REST API)
 
 Core tables: `products`, `inventory`, `inventory_images`, `brands`, `categories`, `colors`, `materials`, `combos`, `combo_items`, `reviews`, `review_replies`, `users`, `refresh_tokens`, `cart_items`, `orders`, `order_items`.
 
-Added with the latest features: `user_addresses`, `password_resets`, `order_status_history`, `return_requests`, `rate_limits`.
+Added with the latest features: `user_addresses`, `password_resets`, `order_status_history`, `return_requests`, `rate_limits`, `delivery_zones`, `payment_transactions`, `payment_refunds`, `otp_codes`, `notifications`, `stock_subscriptions`, `schema_migrations`.
+
+`orders` also holds the payment deadline (`payment_due_at`), the payment status, VAT and the courier fields. Migrations live in `backend/db/migrations` and run with `npm run migrate`.
 
 - A product has many **inventory** rows (one per colour variant), each with its own price, stock, wholesale pricing and images.
 - Orders store a **price snapshot** (`unit_price`) so history stays accurate when prices change.
@@ -200,8 +225,11 @@ Create `backend/.env`:
 
 ```env
 PORT=5000
+NODE_ENV=development
 DATABASE_URL=your_neon_postgres_connection_string
 FRONTEND_URL=http://localhost:3000
+STOREFRONT_URL=http://localhost:3000
+CORS_ORIGINS=http://localhost:3000
 
 JWT_ACCESS_SECRET=your_long_random_access_secret
 JWT_REFRESH_SECRET=your_long_random_refresh_secret
@@ -209,21 +237,38 @@ JWT_REFRESH_SECRET=your_long_random_refresh_secret
 OPENROUTER_API_KEY=your_openrouter_key
 OPENROUTER_MODEL=meta-llama/llama-3.1-8b-instruct:free
 
-IMAGEKIT_PUBLIC_KEY=your_public_key
-IMAGEKIT_PRIVATE_KEY=your_private_key
-IMAGEKIT_URL_ENDPOINT=https://ik.imagekit.io/your_id
+# Image uploads. The code reads these three names; put your ImageKit keys here.
+CLOUDINARY_CLOUD_NAME=your_imagekit_id
+CLOUDINARY_API_KEY=your_public_key
+CLOUDINARY_API_SECRET=your_private_key
 
 SMTP_USER=your-gmail@gmail.com
 SMTP_PASS=your-16-char-app-password
+
+# Optional card payments. Empty values use the local mock gateway.
+SSLCOMMERZ_STORE_ID=
+SSLCOMMERZ_STORE_PASSWORD=
+SSLCOMMERZ_SANDBOX=true
+PAYMENT_MOCK_MODE=
+# Signs the local test checkout link. Falls back to JWT_ACCESS_SECRET when empty.
+MOCK_PAYMENT_SECRET=
+
+# Order-first payment window. After this the order is cancelled.
+PAYMENT_CARD_WINDOW_MINUTES=30
+PAYMENT_MANUAL_WINDOW_HOURS=24
+PAYMENT_EXPIRY_ENABLED=true
 ```
 
-Run the SQL migrations for the tables listed above, register an account on the site, then promote it:
+See [`backend/.env.example`](./backend/.env.example) for every variable with a description.
+
+Apply the SQL migrations (`backend/db/migrations`), register an account on the site, then promote it:
 
 ```sql
 UPDATE users SET role = 'admin' WHERE email = 'your-email@example.com';
 ```
 
 ```bash
+npm run migrate   # apply every migration in backend/db/migrations
 npm run dev
 ```
 
@@ -253,19 +298,27 @@ Open [http://localhost:3000](http://localhost:3000). Log in with an admin, staff
 | Resource | Endpoints |
 |----------|-----------|
 | **Auth** | `POST /api/auth/register` · `login` · `refresh` · `logout` · `forgot-password` · `reset-password` |
-| **Profile** | `GET / PUT / DELETE /api/profile` (auth) |
+| **Profile** | `GET / PUT / DELETE /api/profile` (auth) · `GET /api/profile/dashboard` |
 | **Addresses** | `GET / POST /api/addresses` · `PUT / DELETE /api/addresses/:id` · `PATCH /:id/default` (auth) |
 | **Products** | `GET /api/products/name/:name` · `/featured` · `/new-arrivals` · `/suggest?q=` |
 | **Listing** | `GET /api/product-listing?brand=&category=&search=&wholesale=true…` |
 | **Cart** | `GET / POST /api/cart` · `PUT / DELETE /api/cart/:id` · `POST /api/cart/merge` |
-| **Orders** | `POST /api/orders` · `GET /api/orders/mine` · `GET /api/orders/:id` |
-| **Tracking** | `POST /api/orders/track` (order ID + phone) · `GET /api/orders/mine/:id/track` · `POST /api/orders/:id/return` |
+| **Orders** | `POST /api/orders` · `GET /api/orders/mine` · `GET /api/orders/:id` · `POST /api/orders/:id/reorder` |
+| **Tracking** | `POST /api/orders/track` (order ID + phone or OTP token) · `POST /api/otp/request` · `POST /api/otp/verify` · `GET /api/orders/mine/:id/track` · `POST /api/orders/:id/return` |
+| **Payments** | `POST /api/payments/manual` · `POST /api/payments/card/start` · SSLCommerz success/fail/IPN callbacks · `GET|POST /api/payments/mock/checkout` (development only) |
+| **Storefront config** | `GET /api/storefront/config` (payment methods, VAT, delivery zones) |
+| **Stock alerts** | `GET /api/stock-alerts/mine` · `POST /api/stock-alerts` · `DELETE /api/stock-alerts/:inventoryId` (auth) |
+| **Contact** | `POST /api/contact` |
 | **Reviews** | `GET / POST /api/review/products/:id/reviews` · `POST /api/review/reviews/:id/replies` |
 | **AI** | `POST /api/ai-assistant/chat` |
 | **Admin** 🔒 | `GET /api/admin/stats` · `/users` · `PATCH /users/:id/role` · `/products` · `/products/:id` · `PATCH /products/:id/featured` |
 | **Admin Inventory** 🔒 | `POST / PUT / DELETE /api/admin/inventory` · `POST /api/admin/upload` |
 | **Admin Orders** 🔒 | `GET /api/admin/orders?status=&q=` · `GET /orders/:id` · `PATCH /orders/:id/status` |
+| **Admin Payments** 🔒 | `GET /api/admin/payments?status=` · `GET /api/admin/payments/awaiting` · `POST /api/admin/payments/expire` · `PATCH /api/admin/payments/:id/verify` · `POST /api/admin/orders/:id/refunds` (admin only) |
+| **Admin Courier** 🔒 | `GET /api/admin/courier/status` · `POST /api/admin/orders/:id/courier` · `POST /api/admin/orders/:id/courier/sync` |
+| **Admin Delivery Zones** 🔒 | `GET /api/admin/delivery-zones` · `POST /api/admin/delivery-zones` · `PUT / DELETE /:id` · `PATCH /:id/default` (admin only writes) |
 | **Admin Carts** 🔒 | `GET /api/admin/carts` · `PUT / DELETE /api/admin/carts/:id` |
+| **Health** | `GET /api/health` (liveness) · `GET /api/ready` (database readiness) |
 | **Catalog management** 🔒 | write routes for `/api/brands` · `/categories` · `/colors` · `/materials` · `/products` |
 
 🔒 = staff roles only (JWT + database role/permission check)
@@ -277,8 +330,11 @@ Open [http://localhost:3000](http://localhost:3000). Log in with an admin, staff
 - Short-lived access tokens, rotating refresh tokens stored server-side
 - **Admin routes re-check the user's role and permission in the database** on every request; viewers cannot write even by calling the API directly
 - Catalog write operations restricted by role; public routes are read-only
-- DB-backed rate limiting and request validation on sensitive endpoints
-- Shipping cost and totals calculated **server-side**
+- DB-backed rate limiting (strict on auth/orders/tracking, global ceiling on all `/api`) and request validation on sensitive endpoints
+- Shipping cost and totals calculated **server-side** from admin-managed delivery zones
+- Every request gets an `X-Request-Id`; structured JSON logs include method, path, status and duration
+- Graceful shutdown closes the HTTP server and database pool on SIGTERM/SIGINT
+- `/api/health` for liveness and `/api/ready` for database readiness (Vercel/uptime monitors)
 - Cart ownership checks prevent modifying other users' carts
 - Order placement and status changes wrapped in DB transactions with rollback
 - Upload endpoint restricted to image files with a size limit

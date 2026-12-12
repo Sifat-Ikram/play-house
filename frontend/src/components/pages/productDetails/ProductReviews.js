@@ -1,5 +1,7 @@
 "use client";
 
+import { toastSuccess, toastError } from "@/lib/swal";
+
 import { useState, useMemo } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -266,9 +268,9 @@ const NewReviewForm = ({ productId, userName, onSubmitted }) => {
       onSubmitted({ ...data.data, replies: [] });
       setRating(0);
       setComment("");
-      setMessage("Thanks for your review! 🎉");
+      toastSuccess("Thanks for your review! 🎉");
     } catch (err) {
-      setMessage(err.message);
+      toastError(err.message);
     } finally {
       setIsSubmitting(false);
     }

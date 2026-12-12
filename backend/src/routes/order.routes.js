@@ -7,9 +7,16 @@ const { rateLimit } = require("../middleware/rateLimit.middleware");
 const { validate } = require("../middleware/validate.middleware");
 const { trackSchema, returnSchema } = require("../utils/validators");
 const { optionalAuth } = require("../middleware/optionalAuth.middleware");
+const { guardOrderAccess } = require("../middleware/orderAccess.middleware");
 
-router.post("/", orderController.placeOrder);
+router.post(
+  "/",
+  optionalAuth,
+  rateLimit({ name: "order", max: 12, windowMinutes: 15 }),
+  orderController.placeOrder,
+);
 router.get("/mine", requireAuth, orderController.getMyOrders);
+router.post("/:id/reorder", requireAuth, orderController.reorder);
 
 router.post(
   "/track",
@@ -28,7 +35,7 @@ router.post(
 router.get(
   "/:id",
   optionalAuth,
-  tracking.guardOrderAccess,
+  guardOrderAccess,
   orderController.getOrderById,
 );
 

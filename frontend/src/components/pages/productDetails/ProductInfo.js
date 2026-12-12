@@ -43,14 +43,11 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
     return Math.round(((originalPrice - selling) / originalPrice) * 100);
   }, [inv]);
 
-  const handleBuyNow = async () => {
+  // Buy Now never touches the cart. The checkout page reads this one item
+  // from the URL and places an order for it alone.
+  const handleBuyNow = () => {
     if (!inStock) return;
-
-    const success = await addToCart(inv.id, quantity);
-
-    if (success) {
-      router.push("/checkout");
-    }
+    router.push(`/checkout?buy=${inv.id}&qty=${quantity}`);
   };
 
   return (

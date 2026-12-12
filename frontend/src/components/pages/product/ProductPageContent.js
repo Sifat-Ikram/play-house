@@ -235,7 +235,7 @@ const ProductPageContent = ({
       />
 
       <div className="w-full mx-auto">
-        <div className="lg:w-11/12 mx-auto flex items-start gap-5 lg:gap-7">
+        <div className="mx-auto flex w-full max-w-[1720px] items-start gap-5 px-3 sm:px-5 lg:gap-7 lg:px-8">
           {/* Desktop sidebar — mount/unmount animated, default OPEN, truly sticky (no overflow-hidden ancestor) */}
           <AnimatePresence initial={false}>
             {isDesktopSidebarOpen && (
@@ -255,7 +255,7 @@ const ProductPageContent = ({
           </AnimatePresence>
 
           {/* Grid + Chips + Pagination */}
-          <div className="flex-1 min-w-0 pt-5 max-lg:w-11/12 mx-auto">
+          <div className="mx-auto min-w-0 flex-1 pt-5 max-lg:w-full">
             {activeFilterCount > 0 && (
               <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-5 min-h-[32px]">
                 {Object.entries(selectedFilters).map(([groupKey, values]) =>

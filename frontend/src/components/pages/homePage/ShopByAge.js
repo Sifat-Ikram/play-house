@@ -63,7 +63,7 @@ const ShopByAgeContent = () => {
 
   return (
     <section className="px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-[1560px] mx-auto">
         <div className="mb-6 sm:mb-8">
           <SectionHeader subtitle="For Every Little Age" title="Shop By Age" />
         </div>

@@ -1,36 +1,79 @@
 const orderModel = require("../models/order.model");
+const { isAvailablePaymentMethod } = require("../constants/payment");
+const notifications = require("./notification.service");
 
-const REQUIRED_FIELDS = [
-  "cart_token",
-  "name",
-  "phone",
-  "shipping_address",
-  "city",
-  "delivery_option",
-];
+const REQUIRED_FIELDS = ["name", "phone", "shipping_address", "city"];
 
-const placeOrder = async (data) => {
+const badRequest = (message) => {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
+};
+
+const placeOrder = async (data, user = null) => {
+  const userId = user?.id ?? null;
+
   for (const field of REQUIRED_FIELDS) {
-    if (!data[field]) {
-      const error = new Error(`${field} is required`);
-      error.statusCode = 400;
-      throw error;
+    if (!String(data[field] || "").trim()) {
+      throw badRequest(`${field} is required`);
     }
   }
 
-  if (!["INSIDE_DHAKA", "OUTSIDE_DHAKA"].includes(data.delivery_option)) {
-    const error = new Error("Invalid delivery_option");
-    error.statusCode = 400;
-    throw error;
+  // Buy Now sends one item and never uses the cart. A cart order needs a token
+  // for guests; signed-in carts are keyed by user.
+  const items = Array.isArray(data.items) ? data.items : null;
+  if (items) {
+    if (items.length === 0) throw badRequest("Choose at least one item");
+    for (const item of items) {
+      const inventoryId = Number(item.inventory_id);
+      const quantity = Number(item.quantity);
+      if (!Number.isInteger(inventoryId) || inventoryId <= 0) {
+        throw badRequest("A valid item is required");
+      }
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw badRequest("Quantity must be at least 1");
+      }
+    }
+  } else if (!userId && !data.cart_token) {
+    throw badRequest("cart_token is required");
   }
 
-  if (data.payment_method && !["cod", "card"].includes(data.payment_method)) {
-    const error = new Error("Invalid payment_method");
-    error.statusCode = 400;
-    throw error;
+  const email = String(data.email || user?.email || "").trim();
+  if (!email) {
+    throw badRequest("email is required for order confirmation");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw badRequest("Please provide a valid email address");
   }
 
-  return await orderModel.createOrder(data);
+  const phone = String(data.phone).replace(/[\s-]/g, "");
+  if (!/^(\+?88)?01[3-9]\d{8}$/.test(phone)) {
+    throw badRequest("Please provide a valid Bangladeshi mobile number");
+  }
+
+  const paymentMethod = data.payment_method ?? "cod";
+  if (!isAvailablePaymentMethod(paymentMethod)) {
+    throw badRequest("This payment method is not available yet");
+  }
+
+  const order = await orderModel.createOrder(
+    {
+      cart_token: items ? null : data.cart_token,
+      items,
+      name: String(data.name).trim(),
+      email,
+      phone,
+      shipping_address: String(data.shipping_address).trim(),
+      city: String(data.city).trim(),
+      payment_method: paymentMethod,
+    },
+    { userId },
+  );
+
+  // Fire-and-forget: a mail outage must not fail a placed order.
+  notifications.notifyOrderPlaced(order);
+
+  return order;
 };
 
 const fetchOrderById = async (id) => {
@@ -49,8 +92,12 @@ const fetchOrdersByUserId = async (userId) => {
   return await orderModel.getOrdersByUserId(userId);
 };
 
+const reorder = async (userId, orderId) =>
+  orderModel.reorder(userId, orderId);
+
 module.exports = {
   placeOrder,
   fetchOrderById,
   fetchOrdersByUserId,
+  reorder,
 };

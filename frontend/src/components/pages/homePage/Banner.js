@@ -1,9 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { Lottie } from "lottie-react";
 import animationData from "@/assets/Toyhouse Landing lottie final.json";
 import Link from "next/link";
+
+// The Lottie player is heavy, so it loads in its own chunk after first paint.
+const Lottie = dynamic(
+  () => import("lottie-react").then((mod) => mod.Lottie),
+  { ssr: false, loading: () => null },
+);
 
 const splitToLetters = (text) =>
     text.split("").map((char) => (char === " " ? "\u00A0" : char));

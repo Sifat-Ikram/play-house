@@ -6,9 +6,16 @@
   "scripts": {
     "test": "jest --runInBand",
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "migrate": "node db/migrate.js",
+    "payments:expire": "node db/expirePayments.js"
   },
-  "jest": { "testEnvironment": "node", "setupFiles": ["<rootDir>/tests/setup.js"]},
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ]
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

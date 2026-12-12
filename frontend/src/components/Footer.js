@@ -24,10 +24,11 @@ const socialLinks = [
 ];
 
 const careLinks = [
-  { label: "Contact Us" },
-  { label: "Privacy Policy" },
-  { label: "Terms of Service" },
-  { label: "FAQs" },
+  { label: "Contact Us", href: "/contact" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms of Service", href: "/terms" },
+  { label: "Shipping & Returns", href: "/shipping-returns" },
+  { label: "FAQs", href: "/faq" },
 ];
 
 const Footer = () => {
@@ -39,8 +40,8 @@ const Footer = () => {
         className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,transparent,var(--ph-primary),transparent)]"
       />
 
-      <div className="mx-auto w-11/12 space-y-10 sm:space-y-12 lg:space-y-8">
-        <div className="w-full  grid grid-cols-1 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-8">
+      <div className="ph-shell space-y-10 sm:space-y-12 lg:space-y-8">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-8">
           <div className="w-full grid grid-cols-1 sm:grid-cols-3 lg:col-span-2 gap-10 sm:gap-12 lg:gap-8">
             {/* Logo and Description */}
             <div className="sm:col-span-2 max-lg:col-span-2 flex flex-col items-center gap-4 text-center sm:items-start sm:text-left">
@@ -84,11 +85,14 @@ const Footer = () => {
                 Customer Care
               </h2>
               <ul className="flex flex-col items-center gap-2.5 sm:items-start">
-                {careLinks.map(({ label }) => (
+                {careLinks.map(({ label, href }) => (
                   <li key={label}>
-                    <span className="text-sm text-[var(--ph-bg)]/75 transition-colors hover:text-[var(--ph-primary)]">
+                    <Link
+                      href={href}
+                      className="text-sm text-[var(--ph-bg)]/75 transition-colors hover:text-[var(--ph-primary)]"
+                    >
                       {label}
-                    </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -111,8 +115,9 @@ const Footer = () => {
               <input
                 type="email"
                 required
+                aria-label="Email address for newsletter"
                 placeholder="Enter your email"
-                className="w-full rounded-full border border-[var(--ph-bg)]/20 bg-[var(--ph-bg)]/10 px-4 py-3 text-sm font-medium text-[var(--ph-bg)] outline-none placeholder:text-[var(--ph-bg)]/50 transition-all focus:border-[var(--ph-primary)] focus:ring-4 focus:ring-[var(--ph-primary)]/20 sm:max-w-[240px]"
+                className="w-full rounded-full border border-[var(--ph-bg)]/20 bg-[var(--ph-bg)]/10 px-4 py-3 text-sm font-medium text-[var(--ph-bg)] outline-none placeholder:text-[var(--ph-bg)]/50 transition-all sm:max-w-[240px]"
               />
               <button
                 type="submit"
@@ -135,12 +140,18 @@ const Footer = () => {
             © {new Date().getFullYear()} Play House. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-            <span className="text-sm text-[var(--ph-bg)]/70 transition-colors hover:text-[var(--ph-primary)] hover:underline">
+            <Link
+              href="/privacy-policy"
+              className="text-sm text-[var(--ph-bg)]/70 transition-colors hover:text-[var(--ph-primary)] hover:underline"
+            >
               Privacy Policy
-            </span>
-            <span className="text-sm text-[var(--ph-bg)]/70 transition-colors hover:text-[var(--ph-primary)] hover:underline">
+            </Link>
+            <Link
+              href="/terms"
+              className="text-sm text-[var(--ph-bg)]/70 transition-colors hover:text-[var(--ph-primary)] hover:underline"
+            >
               Terms of Service
-            </span>
+            </Link>
             <button
               type="button"
               className="cursor-pointer text-sm text-[var(--ph-bg)]/70 transition-colors hover:text-[var(--ph-primary)] hover:underline"

@@ -370,6 +370,9 @@ const Navbar = () => {
     >
       <button
         type="button"
+        aria-haspopup="true"
+        aria-expanded={openDropdown === type}
+        aria-label={`${label} menu`}
         className={`${desktopLinkClass("")} rounded-full px-2.5 py-2 transition-transform duration-200 hover:scale-[1.03] hover:bg-black/[0.06]`}
       >
         <span>{label}</span>
@@ -541,17 +544,9 @@ const Navbar = () => {
 
   return (
     <header
-      className="
-        sticky top-0 z-50 w-full 
-        border-b border-black/[0.06] 
-        bg-[var(--ph-primary)] 
-        shadow-[0_4px_24px_rgba(15,23,42,0.08)] 
-        dark:border-white/[0.08] 
-        dark:bg-[var(--ph-surface)] 
-        dark:shadow-[0_4px_24px_rgba(0,0,0,0.3)] 
-      "
+      className="sticky top-0 z-50 w-full border-b border-black/[0.06] bg-[var(--ph-primary)] shadow-[0_4px_24px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[var(--ph-surface)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.3)]"
     >
-      <div className="relative mx-auto flex min-h-[64px] w-full items-center gap-2 px-3 sm:px-5 md:min-h-[72px] md:px-7 lg:px-10 xl:px-12">
+      <div className="relative mx-auto flex min-h-[64px] w-full max-w-[1760px] items-center gap-2 px-3 sm:px-5 md:min-h-[72px] md:px-7 lg:px-10 xl:px-12 2xl:px-16">
         {/* Left group: hamburger + logo below lg (flows together); at lg+ this wrapper is transparent (contents) so logo/menu return to original layout */}
         <div className="flex items-center gap-2 sm:gap-2.5 lg:contents">
           {/* Mobile menu */}
@@ -564,6 +559,7 @@ const Navbar = () => {
               className="flex h-9 w-9 sm:h-10 sm:w-10 md:h-10 md:w-10 items-center justify-center rounded-full text-[#1E2B2B] transition-colors hover:bg-black/[0.08] dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07]"
               aria-label="Toggle navigation menu"
               aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-nav-menu"
             >
               {isMobileMenuOpen ? (
                 <IoClose className="text-[22px]" />
@@ -575,6 +571,7 @@ const Navbar = () => {
             <AnimatePresence mode="wait">
               {isMobileMenuOpen && (
                 <motion.div
+                  id="mobile-nav-menu"
                   key={mobileDrill || "main"}
                   variants={mobileVariants}
                   initial="hidden"
@@ -660,7 +657,8 @@ const Navbar = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search toys..."
-                      className="w-full rounded-full border border-black/10 bg-[var(--ph-surface)] px-4 py-2.5 pr-10 text-sm font-semibold text-[var(--ph-text)] outline-none placeholder:text-[var(--ph-text-faint)] transition-all focus:border-[#1E2B2B]/20 focus:ring-4 focus:ring-white/40"
+                      aria-label="Search toys"
+                      className="w-full rounded-full border border-black/10 bg-[var(--ph-surface)] px-4 py-2.5 pr-10 text-sm font-semibold text-[var(--ph-text)] outline-none placeholder:text-[var(--ph-text-faint)] transition-all"
                     />
 
                     <button
@@ -725,26 +723,12 @@ const Navbar = () => {
             whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => router.push("/ai-assistant")}
-            className="
-              cursor-pointer flex items-center justify-center 
-              h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 
-              lg:h-auto lg:w-auto 
-              rounded-full 
-              border border-transparent lg:border-[#1E2B2B]/10 
-              bg-transparent lg:bg-[var(--ph-surface)] 
-              lg:px-2.5 lg:py-2 
-              text-[#1E2B2B] 
-              lg:shadow-sm 
-              transition-all duration-200 
-              hover:bg-black/[0.08] lg:hover:bg-[var(--ph-surface)] lg:hover:border-[#1E2B2B]/20 lg:hover:shadow-md 
-              dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07] 
-              dark:lg:bg-white/10 dark:lg:border-white/10 
-            "
+            className="cursor-pointer flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 lg:h-auto lg:w-auto rounded-full border border-transparent lg:border-[#1E2B2B]/10 bg-transparent lg:bg-[var(--ph-surface)] lg:px-2.5 lg:py-2 text-[#1E2B2B] lg:shadow-sm transition-all duration-200 hover:bg-black/[0.08] lg:hover:bg-[var(--ph-surface)] lg:hover:border-[#1E2B2B]/20 lg:hover:shadow-md dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07] dark:lg:bg-white/10 dark:lg:border-white/10"
             aria-label="AI Assistant"
           >
             <IoSparklesOutline className="text-[16px] sm:text-[18px] lg:text-[17px]" />
 
-            <span className="hidden lg:inline lg:ml-1.5 text-xs font-bold">
+            <span                   className="hidden xl:inline xl:ml-1.5 text-xs font-bold">
               AI Assistant
             </span>
           </motion.button>
@@ -875,7 +859,8 @@ const Navbar = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search for toys, brands, gifts..."
-                  className="w-full rounded-full border border-black/10 bg-[var(--ph-surface)] px-5 py-3 pr-12 text-sm font-semibold text-[var(--ph-text)] outline-none placeholder:text-[var(--ph-text-faint)] focus:border-[#1E2B2B]/20 focus:ring-4 focus:ring-white/40"
+                  aria-label="Search for toys, brands, gifts"
+                  className="w-full rounded-full border border-black/10 bg-[var(--ph-surface)] px-5 py-3 pr-12 text-sm font-semibold text-[var(--ph-text)] outline-none placeholder:text-[var(--ph-text-faint)]"
                 />
 
                 <button

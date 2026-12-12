@@ -6,7 +6,7 @@ const baseUrl =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://play-house-backend.vercel.app/api";
 const cls =
-  "w-full rounded-2xl border px-4 py-3 text-sm outline-none focus:border-[var(--ph-primary)]";
+  "w-full rounded-2xl border px-4 py-3 text-sm outline-none ";
 const st = {
   borderColor: "var(--ph-border)",
   backgroundColor: "var(--ph-bg)",

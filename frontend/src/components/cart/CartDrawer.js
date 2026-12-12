@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiX, FiTrash2, FiShoppingBag } from "react-icons/fi";
 import { useCart } from "@/provider/CartProvider";
@@ -107,6 +108,24 @@ const CartDrawer = () => {
   const { items, isOpen, closeCart, updateQuantity, removeItem, cartTotal } =
     useCart();
 
+  // Lock the page behind the drawer and close it with Escape
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeCart();
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen, closeCart]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -155,7 +174,7 @@ const CartDrawer = () => {
             </div>
 
             {/* Scrollable items */}
-            <div className="flex-1 overflow-y-auto px-4 sm:px-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5">
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-10">
                   <div

@@ -32,7 +32,7 @@ const ProductDetailsContent = ({
   }
 
   return (
-    <div className="w-11/12 mx-auto py-5 sm:py-7 md:py-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-7 md:py-10 lg:px-8">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"

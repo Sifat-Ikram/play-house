@@ -25,12 +25,12 @@ const NewArrival = () => {
   if (isLoading) {
     return (
       <section className="w-full py-6 sm:py-8 md:py-10">
-        <div className="w-5/6 lg:w-11/12 mx-auto flex items-center justify-between mb-4 sm:mb-6">
+        <div className="ph-shell flex items-center justify-between mb-4 sm:mb-6">
           <div className="w-28 sm:w-36 h-5 sm:h-7 bg-[var(--ph-border)] rounded-full animate-pulse" />
           <div className="w-20 h-8 bg-[var(--ph-border)] rounded-full animate-pulse" />
         </div>
 
-        <div className="w-5/6 lg:w-11/12 mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-5">
+        <div className="ph-shell grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-5">
           {[1, 2, 3, 4, 5].map((item) => (
             <div
               key={item}
@@ -83,7 +83,7 @@ const NewArrival = () => {
 
   return (
     <section className="w-full py-6 sm:py-8 md:py-10">
-      <div className="w-5/6 lg:w-11/12 mx-auto">
+      <div className="ph-shell">
         {/* Section Header */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
           <SectionHeader subtitle="Just Arrived" title="New Arrivals" />

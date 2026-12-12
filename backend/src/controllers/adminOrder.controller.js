@@ -1,4 +1,5 @@
 const model = require("../models/adminOrder.model");
+const notifications = require("../services/notification.service");
 
 const fail = (res, error) =>
   res
@@ -57,6 +58,8 @@ const updateStatus = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Order not found" });
+
+    notifications.notifyOrderStatus(updated);
 
     return res.status(200).json({ success: true, data: updated });
   } catch (error) {

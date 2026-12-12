@@ -23,7 +23,7 @@ const FeaturedCollection = () => {
 
   return (
     <section className="w-full py-6 sm:py-8 md:py-10">
-      <div className="w-5/6 lg:w-11/12 mx-auto">
+      <div className="ph-shell">
         {/* Section Header with Arrows */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
           <SectionHeader

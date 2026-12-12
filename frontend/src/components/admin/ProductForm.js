@@ -1,5 +1,7 @@
 "use client";
 
+import { toastSuccess } from "@/lib/swal";
+
 import { useEffect, useState } from "react";
 import { FiSave } from "react-icons/fi";
 import useAdminApi, { unwrapList } from "./useAdminApi";
@@ -111,7 +113,7 @@ export default function ProductForm({ initial, onSubmit, submitLabel }) {
     setSaving(true);
     try {
       const result = await onSubmit(body);
-      if (result?.message) setMessage(result.message);
+      if (result?.message) toastSuccess(result.message);
     } catch (err) {
       setError(err.message);
     } finally {

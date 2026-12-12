@@ -1,5 +1,6 @@
 const model = require("../models/orderTracking.model");
-const { pool } = require("../config/db");
+const env = require("../config/env");
+const { verifyTrackingToken } = require("../utils/jwt");
 
 const fail = (res, error) =>
   res
@@ -8,13 +9,48 @@ const fail = (res, error) =>
 
 const trackGuest = async (req, res) => {
   try {
-    const { order_id, phone } = req.body;
+    const { order_id, phone, token } = req.body;
     const payload = await model.getPayload(order_id);
 
-    if (!payload || model.normPhone(payload.phone) !== model.normPhone(phone)) {
+    if (!payload) {
       return res
         .status(404)
         .json({ success: false, message: "No order found with these details" });
+    }
+
+    // A verified OTP token is enough on its own.
+    let verified = false;
+    if (token) {
+      try {
+        const decoded = verifyTrackingToken(token);
+        verified = Number(decoded.order_id) === Number(order_id);
+      } catch (error) {
+        verified = false;
+      }
+      if (!verified) {
+        return res.status(401).json({
+          success: false,
+          message: "This verification code has expired. Please request a new one.",
+        });
+      }
+    } else {
+      if (!phone || model.normPhone(payload.phone) !== model.normPhone(phone)) {
+        return res.status(404).json({
+          success: false,
+          message: "No order found with these details",
+        });
+      }
+
+      if (env.notifications.trackOtpRequired) {
+        return res.status(401).json({
+          success: false,
+          code: "OTP_REQUIRED",
+          message: "Verify this order with a one-time code",
+          data: { order_id: payload.id },
+        });
+      }
+
+      verified = true;
     }
 
     return res
@@ -53,21 +89,4 @@ const requestReturn = async (req, res) => {
   }
 };
 
-const guardOrderAccess = async (req, res, next) => {
-  try {
-    const r = await pool.query(`SELECT user_id FROM orders WHERE id = $1;`, [
-      req.params.id,
-    ]);
-    const o = r.rows[0];
-    if (o && o.user_id && o.user_id !== req.user?.id) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Order not found" });
-    }
-    next();
-  } catch (e) {
-    next(e);
-  }
-};
-
-module.exports = { trackGuest, trackMine, requestReturn, guardOrderAccess };
+module.exports = { trackGuest, trackMine, requestReturn };

@@ -100,7 +100,7 @@ const LoginPage = () => {
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-full border pl-11 pr-4 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]"
+                className="w-full rounded-full border pl-11 pr-4 py-3 text-sm outline-none transition-colors"
                 style={{
                   borderColor: "var(--ph-border)",
                   backgroundColor: "var(--ph-bg)",
@@ -117,7 +117,7 @@ const LoginPage = () => {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-full border pl-11 pr-11 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]"
+                className="w-full rounded-full border pl-11 pr-11 py-3 text-sm outline-none transition-colors"
                 style={{
                   borderColor: "var(--ph-border)",
                   backgroundColor: "var(--ph-bg)",

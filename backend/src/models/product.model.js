@@ -206,7 +206,6 @@ const getProductByName = async (name) => {
             'color_hex', col.hex_code,
             'sku', inv.sku,
             'stock_quantity', inv.stock_quantity,
-            'buying_price', inv.buying_price,
             'selling_price', inv.selling_price,
             'min_wholesale_qty', inv.min_wholesale_qty,
             'wholesale_price', inv.wholesale_price,

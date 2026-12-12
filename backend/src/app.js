@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
 
 const productRoutes = require("./routes/product.routes");
 const inventoryRoutes = require("./routes/inventory.routes");
@@ -22,26 +23,31 @@ const passwordResetRoutes = require("./routes/passwordReset.routes");
 const addressRoutes = require("./routes/address.routes");
 const stockAlertRoutes = require("./routes/stockAlert.routes");
 const contactRoutes = require("./routes/contact.routes");
+const storefrontRoutes = require("./routes/storefront.routes");
+const paymentRoutes = require("./routes/payment.routes");
+const otpRoutes = require("./routes/otp.routes");
 
 const notFoundMiddleware = require("./middleware/notFound.middleware");
-
 const errorMiddleware = require("./middleware/error.middleware");
+const { cachePublic } = require("./middleware/cache.middleware");
+const { requestLogger } = require("./middleware/requestLogger.middleware");
+const { isOriginAllowed } = require("./utils/corsOrigins");
+const { rateLimit } = require("./middleware/rateLimit.middleware");
+const healthController = require("./controllers/health.controller");
+const env = require("./config/env");
 
 const app = express();
 
-const helmet = require("helmet");
-
-const allowedOrigins = [
-  "https://play-house-phi.vercel.app",
-  "http://localhost:3000",
-];
+app.disable("x-powered-by");
+app.use(requestLogger);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin))
-        return callback(null, true);
-      return callback(new Error("Not allowed by CORS"));
+      if (isOriginAllowed(origin)) return callback(null, true);
+      const error = new Error("Not allowed by CORS");
+      error.statusCode = 403;
+      return callback(error);
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -50,23 +56,40 @@ app.use(
 );
 
 app.set("trust proxy", 1);
-app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+
+// This service only returns JSON, so a locked-down CSP is safe and protects
+// against response-splitting style injection reaching a browser.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        "default-src": ["'none'"],
+        "base-uri": ["'none'"],
+        "form-action": ["'none'"],
+        "frame-ancestors": ["'none'"],
+      },
+    },
+    referrerPolicy: { policy: "no-referrer" },
+  }),
+);
+
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Health check
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "API is running",
-  });
-});
+// Health endpoints sit before the limiter so monitoring never gets blocked.
+app.get("/api/health", healthController.health);
+app.get("/api/ready", healthController.ready);
 
-const { cachePublic } = require("./middleware/cache.middleware");
+// One generous ceiling for the whole API, on top of the strict limits on
+// auth, orders and tracking.
+app.use("/api", rateLimit({ name: "global", max: 600, windowMinutes: 15 }));
 
 app.use("/api/brands", cachePublic(120));
 app.use("/api/categories", cachePublic(120));
 app.use("/api/colors", cachePublic(120));
+app.use("/api/storefront", cachePublic(60));
 app.get(
   [
     "/api/products/featured",
@@ -99,6 +122,10 @@ app.use("/api/cart", cartRoutes);
 
 app.use("/api/orders", orderRoutes);
 
+app.use("/api/payments", paymentRoutes);
+
+app.use("/api/otp", otpRoutes);
+
 app.use("/api/auth", authRoutes);
 
 app.use("/api/profile", profileRoutes);
@@ -116,6 +143,8 @@ app.use("/api/addresses", addressRoutes);
 app.use("/api/stock-alerts", stockAlertRoutes);
 
 app.use("/api/contact", contactRoutes);
+
+app.use("/api/storefront", storefrontRoutes);
 
 // 404
 app.use(notFoundMiddleware);

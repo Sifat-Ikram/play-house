@@ -39,6 +39,15 @@ const ProductImageGallery = ({ images = [] }) => {
             onMouseLeave={() => setIsZoomed(false)}
             onMouseMove={handleMove}
             onClick={() => setLightbox(true)}
+            role="button"
+            tabIndex={0}
+            aria-label="Enlarge product image"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setLightbox(true);
+              }
+            }}
           >
             <Image
               key={active.image_url}
@@ -83,6 +92,8 @@ const ProductImageGallery = ({ images = [] }) => {
               key={img.id || index}
               type="button"
               onClick={() => setActiveIndex(index)}
+              aria-label={`View image ${index + 1} of ${images.length}`}
+              aria-current={index === activeIndex}
               className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-colors sm:h-16 sm:w-16"
               style={{
                 borderColor:

@@ -4,7 +4,9 @@ import axios from "axios";
 
 const useAxiosPublic = () => {
     const axiosPublic = axios.create({
-        baseURL: "https://play-house-backend.vercel.app/api",
+        baseURL:
+            process.env.NEXT_PUBLIC_API_URL ||
+            "https://play-house-backend.vercel.app/api",
     });
 
     return axiosPublic;

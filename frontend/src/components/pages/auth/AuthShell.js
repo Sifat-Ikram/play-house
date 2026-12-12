@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 
 export const authInputClass =
-  "w-full rounded-full border px-4 py-3 text-sm outline-none transition-colors focus:border-[var(--ph-primary)]";
+  "w-full rounded-full border px-4 py-3 text-sm outline-none transition-colors ";
 
 export const authInputStyle = {
   borderColor: "var(--ph-border)",

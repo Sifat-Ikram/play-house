@@ -11,6 +11,7 @@ import {
   FiAlertTriangle,
   FiShoppingBag,
   FiTrendingUp,
+  FiCreditCard,
 } from "react-icons/fi";
 import useAdminApi from "@/components/admin/useAdminApi";
 import { PageHeader, Card } from "@/components/admin/AdminUI";
@@ -29,6 +30,12 @@ const CARDS = [
     bg: "#FFE7E3",
   },
   { key: "orders", label: "Orders", icon: FiShoppingBag, bg: "#DFF5EA" },
+  {
+    key: "pending_payments",
+    label: "Payments to verify",
+    icon: FiCreditCard,
+    bg: "#FFF3D6",
+  },
   {
     key: "revenue",
     label: "Revenue (BDT)",
@@ -59,7 +66,7 @@ export default function AdminDashboardPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
         {CARDS.map((c) => {
           const Icon = c.icon;
           const value = stats?.[c.key];
@@ -104,6 +111,9 @@ export default function AdminDashboardPage() {
           {[
             ["/admin/products/new", "+ Add Product"],
             ["/admin/products", "Manage Products"],
+            ["/admin/orders", "Orders"],
+            ["/admin/payments", "Payments"],
+            ["/admin/delivery-zones", "Delivery Zones"],
             ["/admin/brands", "Brands"],
             ["/admin/categories", "Categories"],
           ].map(([href, label]) => (

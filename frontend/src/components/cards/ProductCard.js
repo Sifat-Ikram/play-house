@@ -23,7 +23,7 @@ rounded-br-2xl sm:rounded-br-3xl
 "
     >
       <div
-        className="relative w-full h-[90px] sm:h-[150px] md:h-[170px] lg:h-[210px] xl:h-[170px] overflow-hidden"
+        className="relative h-[120px] w-full overflow-hidden sm:h-[160px] md:h-[190px] lg:h-[200px] xl:h-[220px]"
         style={{
           background:
             "linear-gradient(to bottom, var(--ph-accent-soft), var(--ph-surface))",
@@ -33,7 +33,7 @@ rounded-br-2xl sm:rounded-br-3xl
           src={product?.display_image_url || FALLBACK_IMAGE}
           alt={product?.product_name || "Product"}
           fill
-          sizes="(max-width: 640px) 33vw, (max-width: 1280px) 33vw, 20vw"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 30vw, 20vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />{" "}
       </div>

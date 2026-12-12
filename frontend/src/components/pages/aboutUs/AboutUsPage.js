@@ -100,7 +100,7 @@ const AboutUsPage = () => {
           🧸
         </motion.div>
 
-        <div className="relative z-10 w-11/12 mx-auto py-14 sm:py-20 lg:py-28">
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-28">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -165,7 +165,7 @@ const AboutUsPage = () => {
       </section>
 
       {/* ---------------- Our Story ---------------- */}
-      <section className="w-11/12 mx-auto py-14 sm:py-20">
+      <section className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 items-center">
           <motion.div
             variants={fadeUp}
@@ -266,7 +266,7 @@ const AboutUsPage = () => {
         style={{ backgroundColor: "var(--ph-accent-dark)" }}
         className="py-12 sm:py-16"
       >
-        <div className="w-11/12 mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
           {STATS.map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -298,7 +298,7 @@ const AboutUsPage = () => {
       </section>
 
       {/* ---------------- Values ---------------- */}
-      <section className="w-11/12 mx-auto py-14 sm:py-20">
+      <section className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <motion.div
           variants={fadeUp}
           initial="hidden"

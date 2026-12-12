@@ -8,7 +8,6 @@ import CartDrawer from "@/components/cart/CartDrawer";
 import { AuthProvider } from "@/provider/AuthProvider";
 import CustomCursor from "@/components/ui/CustomCursor";
 import ChromeGate from "@/components/ui/ChromeGate";
-import WelcomeModal from "@/components/ui/WelcomeModal";
 
 const fredoka = Fredoka({
   variable: "--font-fredoka",
@@ -22,16 +21,77 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const SITE_URL = "https://play-house-phi.vercel.app";
+
 export const metadata = {
-  metadataBase: new URL("https://play-house-phi.vercel.app"),
-  title: "Play House | A Little World of Wonder",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Play House | A Little World of Wonder",
+    template: "%s | Play House",
+  },
   description:
     "Discover toys made for little adventures. Play House brings joy to every little heart.",
+  keywords: [
+    "toys Bangladesh",
+    "kids toys",
+    "educational toys",
+    "baby toys",
+    "toy shop Dhaka",
+    "Play House",
+  ],
+  applicationName: "Play House",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
   openGraph: {
     title: "Play House | A Little World of Wonder",
     description: "Discover toys made for little adventures.",
     siteName: "Play House",
     type: "website",
+    url: SITE_URL,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Play House | A Little World of Wonder",
+    description: "Discover toys made for little adventures.",
+  },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#f5a623",
+};
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Play House",
+  url: SITE_URL,
+  description: "Toys made for little adventures.",
+  sameAs: [
+    "https://facebook.com",
+    "https://instagram.com",
+    "https://x.com",
+    "https://youtube.com",
+  ],
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Play House",
+  url: SITE_URL,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: `${SITE_URL}/product?search={search_term_string}`,
+    "query-input": "required name=search_term_string",
   },
 };
 
@@ -39,19 +99,34 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
+      dir="ltr"
       className={`${fredoka.variable} ${plusJakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[var(--ph-bg)] text-[var(--ph-text)] font-[var(--font-body)]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-[var(--ph-accent)] focus:px-5 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white"
+        >
+          Skip to main content
+        </a>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([organizationJsonLd, websiteJsonLd]).replace(
+              /</g,
+              "\\u003c",
+            ),
+          }}
+        />
         <QueryProvider>
           <AuthProvider>
             <CartProvider>
               <ChromeGate>
-                <WelcomeModal />
-              </ChromeGate>
-              <ChromeGate>
                 <Navbar />
               </ChromeGate>
-              {children}
+              <div id="main-content" tabIndex={-1} className="outline-none">
+                {children}
+              </div>
               <ChromeGate>
                 <Footer />
               </ChromeGate>

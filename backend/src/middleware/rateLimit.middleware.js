@@ -1,11 +1,42 @@
 const { pool } = require("../config/db");
 
+// Fallback limiter used when Postgres is unreachable. Without this, a database
+// outage silently disabled every rate limit (auth brute-force included).
+const memoryBuckets = new Map();
+
+const memoryHit = ({ key, max, windowMs }) => {
+  const now = Date.now();
+  const bucket = memoryBuckets.get(key);
+
+  if (!bucket || bucket.resetAt <= now) {
+    const resetAt = now + windowMs;
+    memoryBuckets.set(key, { count: 1, resetAt });
+    return { count: 1, resetAt };
+  }
+
+  bucket.count += 1;
+  return bucket;
+};
+
+const sweepMemory = (windowMs) => {
+  if (Math.random() > 0.05) return;
+  const now = Date.now();
+  for (const [key, bucket] of memoryBuckets) {
+    if (bucket.resetAt <= now) memoryBuckets.delete(key);
+  }
+  if (memoryBuckets.size > 10_000) memoryBuckets.clear();
+};
+
 const rateLimit =
   ({ name, max, windowMinutes }) =>
   async (req, res, next) => {
-    try {
-      const key = `${name}:${req.ip}`;
+    const windowMs = windowMinutes * 60 * 1000;
+    const key = `${name}:${req.ip}`;
 
+    let count = 0;
+    let resetAt = Date.now() + windowMs;
+
+    try {
       const result = await pool.query(
         `INSERT INTO rate_limits (key, count, reset_at)
        VALUES ($1, 1, NOW() + $2::interval)
@@ -16,19 +47,8 @@ const rateLimit =
         [key, `${windowMinutes} minutes`],
       );
 
-      const { count, reset_at } = result.rows[0];
-
-      if (count > max) {
-        const retrySec = Math.max(
-          1,
-          Math.ceil((new Date(reset_at) - Date.now()) / 1000),
-        );
-        res.set("Retry-After", String(retrySec));
-        return res.status(429).json({
-          success: false,
-          message: `Too many requests. Please try again in ${Math.ceil(retrySec / 60)} minute(s).`,
-        });
-      }
+      count = result.rows[0].count;
+      resetAt = new Date(result.rows[0].reset_at).getTime();
 
       if (Math.random() < 0.01) {
         pool
@@ -38,9 +58,25 @@ const rateLimit =
           .catch(() => {});
       }
     } catch (error) {
-      console.error("Rate limit error:", error.message);
+      console.error("Rate limit store unavailable, using memory fallback:", error.message);
+      const bucket = memoryHit({ key, max, windowMs });
+      count = bucket.count;
+      resetAt = bucket.resetAt;
+      sweepMemory(windowMs);
     }
-    next();
+
+    if (count > max) {
+      const retrySec = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
+      res.set("Retry-After", String(retrySec));
+      return res.status(429).json({
+        success: false,
+        message: `Too many requests. Please try again in ${Math.ceil(
+          retrySec / 60,
+        )} minute(s).`,
+      });
+    }
+
+    return next();
   };
 
 module.exports = { rateLimit };

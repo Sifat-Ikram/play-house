@@ -12,6 +12,18 @@ const getProfile = async (req, res) => {
   }
 };
 
+const getDashboard = async (req, res) => {
+  try {
+    const dashboard = await profileService.getDashboard(req.user.id);
+    return res.status(200).json({ success: true, data: dashboard });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    return res
+      .status(statusCode)
+      .json({ success: false, message: error.message });
+  }
+};
+
 const updateProfile = async (req, res) => {
   try {
     const updated = await profileService.updateProfile(req.user.id, req.body);
@@ -42,4 +54,4 @@ const deleteProfile = async (req, res) => {
   }
 };
 
-module.exports = { getProfile, updateProfile, deleteProfile };
+module.exports = { getProfile, getDashboard, updateProfile, deleteProfile };

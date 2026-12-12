@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmAction, toastSuccess } from "@/lib/swal";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FiEdit2, FiTrash2, FiSearch, FiPlus, FiSave } from "react-icons/fi";
 import useAdminApi, { unwrapList } from "./useAdminApi";
@@ -86,10 +88,10 @@ export default function EntityManager({ config }) {
     try {
       if (editingId) {
         await api(`${endpoint}/${editingId}`, { method: "PUT", body });
-        setMessage(`${singular} updated`);
+        toastSuccess(`${singular} updated`);
       } else {
         await api(endpoint, { method: "POST", body });
-        setMessage(`${singular} added`);
+        toastSuccess(`${singular} added`);
       }
       resetForm();
       await load();
@@ -101,13 +103,20 @@ export default function EntityManager({ config }) {
   };
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Delete "${item[nameKey]}"? This cannot be undone.`))
+    if (
+      !(await confirmAction({
+        title: "Delete this item?",
+        text: `Delete "${item[nameKey]}"? This cannot be undone.`,
+        confirmText: "Delete",
+        danger: true,
+      }))
+    )
       return;
     setError("");
     setMessage("");
     try {
       await api(`${endpoint}/${item[idKey]}`, { method: "DELETE" });
-      setMessage(`${singular} deleted`);
+      toastSuccess(`${singular} deleted`);
       if (editingId === item[idKey]) resetForm();
       await load();
     } catch (err) {

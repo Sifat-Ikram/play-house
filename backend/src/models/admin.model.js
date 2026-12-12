@@ -15,7 +15,9 @@ const getStats = async () => {
       (SELECT COUNT(*) FROM products p WHERE EXISTS (
           SELECT 1 FROM inventory i WHERE i.product_id = p.id AND i.is_featured = true))::int AS featured,
       (SELECT COUNT(*) FROM orders)::int AS orders,
-      (SELECT COALESCE(SUM(total), 0) FROM orders)::float AS revenue
+      (SELECT COALESCE(SUM(total), 0) FROM orders)::float AS revenue,
+      (SELECT COUNT(*) FROM payment_transactions
+        WHERE status = 'pending_verification')::int AS pending_payments
   `);
   return result.rows[0];
 };

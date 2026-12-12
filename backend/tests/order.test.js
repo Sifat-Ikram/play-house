@@ -1,3 +1,5 @@
+process.env.VAT_RATE = "5";
+
 const mockClient = { query: jest.fn(), release: jest.fn() };
 jest.mock("../src/config/db", () => ({
   pool: {
@@ -6,12 +8,13 @@ jest.mock("../src/config/db", () => ({
   },
 }));
 
-const { createOrder, getShippingCost } = require("../src/models/order.model");
+const { createOrder } = require("../src/models/order.model");
 
 const base = {
   cart_token: "t",
   name: "A",
-  phone: "017",
+  email: "a@example.com",
+  phone: "01711111111",
   shipping_address: "x",
   city: "Dhaka",
 };
@@ -25,14 +28,60 @@ const item = (o = {}) => ({
   product_name: "Toy",
   ...o,
 });
+const zone = (o = {}) => ({
+  code: "INSIDE_DHAKA",
+  label_en: "Inside Dhaka",
+  cities: ["Dhaka"],
+  cost: "60.00",
+  is_default: false,
+  ...o,
+});
 
 beforeEach(() => mockClient.query.mockReset());
 
-describe("shipping", () => {
-  test("inside Dhaka 60, outside 120, unknown falls back to 120", () => {
-    expect(getShippingCost("INSIDE_DHAKA")).toBe(60);
-    expect(getShippingCost("OUTSIDE_DHAKA")).toBe(120);
-    expect(getShippingCost("X")).toBe(120);
+describe("server-side pricing", () => {
+  test("uses the matched delivery zone and applies VAT from config", async () => {
+    mockClient.query
+      .mockResolvedValueOnce({}) // BEGIN
+      .mockResolvedValueOnce({ rows: [item()] }) // cart items
+      .mockResolvedValueOnce({ rows: [zone(), zone({ code: "OUTSIDE_DHAKA", cities: [], cost: "120.00", is_default: true })] })
+      .mockResolvedValueOnce({ rows: [{ id: 1 }] }) // order insert
+      .mockResolvedValueOnce({}) // order items insert
+      .mockResolvedValueOnce({ rowCount: 1 }) // stock update
+      .mockResolvedValueOnce({}) // cart cleanup
+      .mockResolvedValueOnce({}); // COMMIT
+
+    await createOrder(base, {});
+
+    const insertCall = mockClient.query.mock.calls.find(([sql]) =>
+      sql.includes("INSERT INTO orders"),
+    );
+
+    // subtotal 1000, shipping 60, VAT 5% = 50, total 1110
+    const params = insertCall[1];
+    expect(params).toEqual(
+      expect.arrayContaining([1000, 60, 5, 50, 1110]),
+    );
+    expect(params).toContain("INSIDE_DHAKA");
+  });
+
+  test("unmatched city falls back to the default zone", async () => {
+    mockClient.query
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rows: [item({ city: "Nowhere" })] })
+      .mockResolvedValueOnce({ rows: [zone()] })
+      .mockResolvedValueOnce({ rows: [{ id: 1 }] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({});
+
+    await createOrder(base, {});
+
+    const insertCall = mockClient.query.mock.calls.find(([sql]) =>
+      sql.includes("INSERT INTO orders"),
+    );
+    expect(insertCall[1]).toContain("INSIDE_DHAKA");
   });
 });
 

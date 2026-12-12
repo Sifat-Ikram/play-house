@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmAction } from "@/lib/swal";
+
 import { useEffect, useState } from "react";
 import useAdminApi from "./useAdminApi";
 import {
@@ -71,7 +73,14 @@ export default function InventoryModal({
 
     if (form.selling_price === "") return setError("Selling price is required");
     if (form.images.length === 0) {
-      if (!window.confirm("No images added. Save without images?")) return;
+      if (
+        !(await confirmAction({
+          title: "Save without images?",
+          text: "No images were added. You can add them later.",
+          confirmText: "Save",
+        }))
+      )
+        return;
     }
 
     setSaving(true);

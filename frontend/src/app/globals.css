@@ -24,8 +24,8 @@
 
   /* Text — teal-tinted near-black */
   --ph-text: #1e2b2b;
-  --ph-text-soft: #58686a;
-  --ph-text-faint: #94a0a0;
+  --ph-text-soft: #4d5c5e;
+  --ph-text-faint: #6b7a7a;
 
   --font-display: var(--font-fredoka);
   --font-body: var(--font-jakarta);
@@ -57,6 +57,57 @@
 
 html {
   scroll-behavior: smooth;
+  /* Keep in-page anchors clear of the sticky navbar */
+  scroll-padding-top: 5.5rem;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Scale the whole layout up on very large screens (1700px and more) */
+@media (min-width: 1600px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 1900px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+/* Visible keyboard focus on every interactive element */
+:focus-visible {
+  outline: 2px solid var(--ph-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Form controls show no focus border or ring anywhere in the site. */
+input:focus,
+input:focus-visible,
+select:focus,
+select:focus-visible,
+textarea:focus,
+textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Respect the user's motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
@@ -72,8 +123,10 @@ body {
 }
 
 button,
-a {
+a,
+[role="button"] {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 ::selection {
@@ -154,6 +207,141 @@ a {
 @media (min-width: 1024px) {
   .ph-container {
     padding-inline: 2rem;
+  }
+}
+
+/* Site shell — one shared width for every section.
+   Grows in clear steps: mobile, tablet, 1024, 1440, 1700 and 1920+ screens. */
+.ph-shell {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .ph-shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ph-shell {
+    max-width: 1400px;
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .ph-shell {
+    max-width: 1500px;
+    padding-inline: 2.5rem;
+  }
+}
+
+@media (min-width: 1700px) {
+  .ph-shell {
+    max-width: 1600px;
+    padding-inline: 3rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  .ph-shell {
+    max-width: 1740px;
+  }
+}
+
+/* ---------------- SweetAlert2 theme ---------------- */
+
+.swal2-container {
+  z-index: 2000 !important;
+}
+
+.swal2-popup.ph-swal {
+  width: min(30rem, calc(100vw - 2rem));
+  border-radius: 22px;
+  padding: 1.25rem 1.25rem 1.5rem;
+  background: var(--ph-surface);
+  color: var(--ph-text);
+  font-family: var(--font-body);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.swal2-title.ph-swal-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  line-height: 1.3;
+  color: var(--ph-text);
+  padding: 0.75rem 0 0;
+}
+
+.swal2-html-container.ph-swal-html {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ph-text-soft);
+}
+
+.swal2-popup.ph-swal .swal2-actions {
+  width: 100%;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.swal2-popup.ph-swal .swal2-confirm,
+.swal2-popup.ph-swal .swal2-cancel {
+  border-radius: 999px;
+  padding: 0.65rem 1.4rem;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.85rem;
+  box-shadow: none;
+}
+
+.swal2-popup.ph-swal .swal2-icon {
+  margin: 0.5rem auto 0.25rem;
+  transform: scale(0.85);
+}
+
+/* Toast notifications */
+.swal2-toast.ph-swal,
+.swal2-popup.ph-swal.swal2-toast {
+  width: auto;
+  max-width: calc(100vw - 1.5rem);
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+}
+
+.swal2-toast .swal2-title.ph-swal-title {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 0.25rem;
+  color: var(--ph-text);
+}
+
+.dark .swal2-popup.ph-swal {
+  border: 1px solid var(--ph-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.dark .swal2-popup.ph-swal .swal2-timer-progress-bar {
+  background: var(--ph-primary);
+}
+
+@media (max-width: 480px) {
+  .swal2-popup.ph-swal {
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .swal2-popup.ph-swal .swal2-actions {
+    flex-direction: column-reverse;
+  }
+
+  .swal2-popup.ph-swal .swal2-confirm,
+  .swal2-popup.ph-swal .swal2-cancel {
+    width: 100%;
+    margin: 0;
   }
 }
 

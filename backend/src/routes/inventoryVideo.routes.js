@@ -1,34 +1,30 @@
 const express = require("express");
 
-const videoController = require(
-    "../controllers/inventoryVideo.controller"
-);
+const videoController = require("../controllers/inventoryVideo.controller");
+const { requirePermission } = require("../middleware/admin.middleware");
 
 const router = express.Router();
 
 router.post(
-    "/",
-    videoController.createInventoryVideo
+  "/",
+  requirePermission("inventory:write"),
+  videoController.createInventoryVideo,
 );
 
-router.get(
-    "/inventory/:inventoryId",
-    videoController.getVideosByInventoryId
-);
+router.get("/inventory/:inventoryId", videoController.getVideosByInventoryId);
 
-router.get(
-    "/:id",
-    videoController.getInventoryVideoById
-);
+router.get("/:id", videoController.getInventoryVideoById);
 
 router.patch(
-    "/:id",
-    videoController.updateInventoryVideo
+  "/:id",
+  requirePermission("inventory:write"),
+  videoController.updateInventoryVideo,
 );
 
 router.delete(
-    "/:id",
-    videoController.deleteInventoryVideo
+  "/:id",
+  requirePermission("inventory:write"),
+  videoController.deleteInventoryVideo,
 );
 
 module.exports = router;

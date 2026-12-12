@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { FiPlus, FiEdit2, FiTrash2, FiMapPin, FiStar } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
 import { BD_CITIES } from "@/lib/bdCities";

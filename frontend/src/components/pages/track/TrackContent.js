@@ -11,7 +11,7 @@ const baseUrl =
   "https://play-house-backend.vercel.app/api";
 
 const inputCls =
-  "w-full rounded-full border px-4 py-3 text-sm outline-none focus:border-[var(--ph-primary)]";
+  "w-full rounded-full border px-4 py-3 text-sm outline-none ";
 const inputSt = {
   borderColor: "var(--ph-border)",
   backgroundColor: "var(--ph-bg)",
@@ -30,6 +30,12 @@ export default function TrackContent() {
   const [guest, setGuest] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // Guest tracking asks for a one-time code sent to the order email (or phone
+  // when SMS is configured). `otp` holds the pending verification.
+  const [otp, setOtp] = useState(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpInfo, setOtpInfo] = useState("");
 
   useEffect(() => {
     setGuest(getGuestOrders());
@@ -60,22 +66,76 @@ export default function TrackContent() {
     }
   };
 
-  const loadGuest = async (id, ph) => {
+  const sendOtp = async (id, ph) => {
+    const res = await fetch(`${baseUrl}/otp/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: id, phone: ph }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || "Could not send the code");
+
+    setOtp({ orderId: id, phone: ph });
+    setOtpCode("");
+    setOtpInfo(`We sent a 6-digit code to ${json.data.destination}.`);
+  };
+
+  const loadGuest = async (id, ph, token) => {
     setBusy(true);
     setError("");
     try {
       const res = await fetch(`${baseUrl}/orders/track`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order_id: id, phone: ph }),
+        body: JSON.stringify({ order_id: id, phone: ph, token: token || "" }),
       });
       const json = await res.json();
+
+      // The API asks for OTP verification before revealing a guest order.
+      if (res.status === 401 && json.code === "OTP_REQUIRED") {
+        await sendOtp(id, ph);
+        setData(null);
+        return;
+      }
+
       if (!res.ok) throw new Error(json.message || "Order not found");
+      setOtp(null);
       setData(json.data);
       setSource({ type: "guest", id, phone: ph });
     } catch (e) {
       setError(e.message);
       setData(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyOtp = async (e) => {
+    e.preventDefault();
+    if (!otp) return;
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpInfo("Enter the 6-digit code from the email.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`${baseUrl}/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: otp.orderId,
+          phone: otp.phone,
+          code: otpCode.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Incorrect code");
+
+      await loadGuest(otp.orderId, otp.phone, json.data.token);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -181,6 +241,67 @@ export default function TrackContent() {
             </p>
           )}
         </form>
+
+        {otp && (
+          <form
+            onSubmit={verifyOtp}
+            className="rounded-[24px] border border-[var(--ph-border)] bg-[var(--ph-surface)] p-5 sm:p-7"
+          >
+            <h2
+              className="mb-1 text-base font-semibold text-[var(--ph-text)]"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Verify it&apos;s you
+            </h2>
+            <p
+              className="mb-4 text-xs text-[var(--ph-text-faint)]"
+              style={{ fontFamily: "var(--font-body)" }}
+            >
+              {otpInfo || "Enter the one-time code we sent you."}
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                value={otpCode}
+                onChange={(e) =>
+                  setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6-digit code"
+                className={`${inputCls} text-center tracking-[0.4em] sm:max-w-[220px]`}
+                style={inputSt}
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-full px-6 py-3 text-sm font-bold text-[#1E2B2B] disabled:opacity-60"
+                style={{
+                  backgroundColor: "var(--ph-primary)",
+                  fontFamily: "var(--font-body)",
+                }}
+              >
+                {busy ? "Checking..." : "Verify & track"}
+              </button>
+              <button
+                type="button"
+                onClick={() => loadGuest(otp.orderId, otp.phone)}
+                disabled={busy}
+                className="rounded-full border px-5 py-3 text-xs font-bold text-[var(--ph-text)] disabled:opacity-60"
+                style={{
+                  borderColor: "var(--ph-border)",
+                  fontFamily: "var(--font-body)",
+                }}
+              >
+                Resend code
+              </button>
+            </div>
+            {error && (
+              <p className="mt-3 text-sm font-semibold text-[var(--ph-coral)]">
+                {error}
+              </p>
+            )}
+          </form>
+        )}
 
         {list.length > 0 && (
           <div className="rounded-[24px] border border-[var(--ph-border)] bg-[var(--ph-surface)] p-5 sm:p-7">
