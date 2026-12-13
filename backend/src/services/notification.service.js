@@ -1,8 +1,17 @@
 const axios = require("axios");
 const { pool } = require("../config/db");
 const env = require("../config/env");
+const { captureError } = require("../config/sentry");
+const { renderTemplate } = require("./emailTemplate.service");
 const { sendMail } = require("../utils/mailer");
 const { PAYMENT_METHODS, manualAccount } = require("../constants/payment");
+
+// Send one email. If the admin made a custom template and it is active,
+// use it. If not, use the built-in text below. Email failure never breaks an order.
+const sendTemplatedEmail = async (key, fallbackSubject, fallbackHtml, vars, to) => {
+  const { subject, html } = await renderTemplate(key, fallbackSubject, fallbackHtml, vars);
+  await sendEmail({ to, subject, html });
+};
 
 const money = (value) =>
   `BDT ${Number(value || 0).toLocaleString("en-BD", {
@@ -122,6 +131,7 @@ const dispatch = ({ orderId = null, channel, recipient, template, run }) => {
     .then(() => record({ orderId, channel, recipient, template, status: "sent" }))
     .catch((error) => {
       console.error(`[notify:${template}]`, error.message);
+      captureError(error, { template, order_id: orderId });
       return record({
         orderId,
         channel,
@@ -222,10 +232,10 @@ const notifyOrderPlaced = (order) => {
     template: "order_placed",
     run: async () => {
       const full = (await loadOrder(order.id)) || order;
-      await sendEmail({
-        to: order.email,
-        subject: `Order #${order.id} received — Play House`,
-        html: shell(
+      await sendTemplatedEmail(
+        "order_placed",
+        `Order #${order.id} received — Play House`,
+        shell(
           `Thanks, ${order.name || "friend"}!`,
           `<p>We received order <b>#${order.id}</b> and will confirm it shortly.</p>
            ${itemsTable(full)}
@@ -233,7 +243,9 @@ const notifyOrderPlaced = (order) => {
            <p>Delivery to: ${order.shipping_address}, ${order.city}<br/>Phone: ${order.phone}</p>
            <p style="color:#6B7A7A">You can track this order any time from the Play House website using order #${order.id} and your phone number.</p>`,
         ),
-      });
+        { order: full, labelText: label(full.payment_method) },
+        order.email,
+      );
     },
   });
 };
@@ -247,10 +259,10 @@ const notifyPaymentSubmitted = (order, transaction) => {
     recipient: order.email,
     template: "payment_submitted",
     run: async () => {
-      await sendEmail({
-        to: order.email,
-        subject: `We received your ${label(transaction.method)} payment — Order #${order.id}`,
-        html: shell(
+      await sendTemplatedEmail(
+        "payment_submitted",
+        `We received your ${label(transaction.method)} payment — Order #${order.id}`,
+        shell(
           "Payment submitted",
           `<p>Thanks! We received your ${label(transaction.method)} transaction
              <b>${transaction.transaction_id}</b> for order <b>#${order.id}</b>.</p>
@@ -258,7 +270,9 @@ const notifyPaymentSubmitted = (order, transaction) => {
              We will email you again as soon as it is confirmed.</p>
            <p>Amount: <b>${money(transaction.amount)}</b></p>`,
         ),
-      });
+        { order, transaction, labelText: label(transaction.method) },
+        order.email,
+      );
     },
   });
 };
@@ -273,12 +287,12 @@ const notifyPaymentVerified = (order, { approved, note = "", amount } = {}) => {
       recipient: order.email,
       template: approved ? "payment_approved" : "payment_rejected",
       run: async () => {
-        await sendEmail({
-          to: order.email,
-          subject: approved
+        await sendTemplatedEmail(
+          approved ? "payment_approved" : "payment_rejected",
+          approved
             ? `Payment confirmed for order #${order.id}`
             : `We could not verify your payment for order #${order.id}`,
-          html: shell(
+          shell(
             approved ? "Payment confirmed" : "Payment not verified",
             approved
               ? `<p>We verified your payment${amount ? ` of ${money(amount)}` : ""} for order <b>#${order.id}</b>. Your order is now confirmed and being prepared.</p>`
@@ -286,7 +300,9 @@ const notifyPaymentVerified = (order, { approved, note = "", amount } = {}) => {
                  ${note ? `<p>Reason: ${note}</p>` : ""}
                  <p>Please submit the correct TrxID from the order page, or contact us and we will sort it out.</p>`,
           ),
-        });
+          { order, approved, note, amount },
+          order.email,
+        );
       },
     });
   }
@@ -327,16 +343,18 @@ const notifyOrderStatus = (order) => {
       recipient: order.email,
       template: `order_${order.status}`,
       run: async () => {
-        await sendEmail({
-          to: order.email,
-          subject: `Order #${order.id} update: ${order.status.replace("_", " ")}`,
-          html: shell(
+        await sendTemplatedEmail(
+          `order_${order.status}`,
+          `Order #${order.id} update: ${order.status.replace("_", " ")}`,
+          shell(
             `Order #${order.id} update`,
             `<p>Hi ${order.name || "there"},</p>
              <p>${copy}</p>
              <p style="color:#6B7A7A">Order total: ${money(order.total)} · Payment: ${label(order.payment_method)}</p>`,
           ),
-        });
+          { order, labelText: label(order.payment_method), status: order.status },
+          order.email,
+        );
       },
     });
   }
@@ -369,17 +387,19 @@ const notifyRefund = (order, refund) => {
     recipient: order.email,
     template: "refund_recorded",
     run: async () => {
-      await sendEmail({
-        to: order.email,
-        subject: `Refund recorded for order #${order.id}`,
-        html: shell(
+      await sendTemplatedEmail(
+        "refund_recorded",
+        `Refund recorded for order #${order.id}`,
+        shell(
           "Refund recorded",
           `<p>We recorded a refund of <b>${money(refund.amount)}</b> for order <b>#${order.id}</b>.</p>
            <p>Refunds are processed through the original payment method. If you paid by bKash/Nagad,
              our team will contact you on ${order.phone} to arrange the transfer.</p>
            ${refund.note ? `<p>Note: ${refund.note}</p>` : ""}`,
         ),
-      });
+        { order, refund, note: refund.note || "" },
+        order.email,
+      );
     },
   });
 };

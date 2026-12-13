@@ -81,6 +81,31 @@ const updateUserRole = async (id, role, actorId) => {
   return user;
 };
 
+const getCustomerProfile = async (id) => {
+  const profile = await adminModel.getCustomerProfile(id);
+  if (!profile) throw bad("Customer not found", 404);
+  return profile;
+};
+
+const updateUserPermissions = async (id, permissions, actorId) => {
+  if (Number(id) === Number(actorId))
+    throw bad("You cannot change your own permissions");
+  if (permissions !== null && permissions !== undefined && !Array.isArray(permissions))
+    throw bad("permissions must be a list or empty");
+
+  const { ALL_PERMISSIONS } = require("../middleware/admin.middleware");
+  const list = permissions || [];
+  const clean = list.filter((p) => ALL_PERMISSIONS.includes(p));
+  if (clean.length !== list.length) throw bad("Unknown permission name");
+
+  const user = await adminModel.updateUserPermissions(
+    id,
+    clean.length ? clean : null,
+  );
+  if (!user) throw bad("User not found", 404);
+  return user;
+};
+
 module.exports = {
   getStats,
   listUsers,
@@ -91,4 +116,6 @@ module.exports = {
   updateInventory,
   deleteInventory,
   updateUserRole,
+  getCustomerProfile,
+  updateUserPermissions,
 };

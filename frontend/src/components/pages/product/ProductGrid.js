@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
-import { motion } from "framer-motion";
 import { FiPackage } from "react-icons/fi";
 import ProductCard from "@/components/cards/ProductCard";
-
-const FALLBACK_IMAGE = "https://i.ibb.co.com/dsNfjCKm/download-14.jpg";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 const ProductGrid = ({ products = [], isWholesale = false }) => {
+  const { t } = useLanguage();
+
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center text-center py-14 sm:py-20 md:py-28">
@@ -25,13 +23,13 @@ const ProductGrid = ({ products = [], isWholesale = false }) => {
           className="text-base sm:text-lg md:text-xl font-semibold text-[var(--ph-text)] mb-1 sm:mb-1.5"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          No products found
+          {t("No products found")}
         </h2>
         <p
           className="text-xs sm:text-sm text-[var(--ph-text-soft)] max-w-sm"
           style={{ fontFamily: "var(--font-body)" }}
         >
-          Try adjusting or clearing your filters to see more toys.
+          {t("Try adjusting or clearing your filters to see more toys.")}
         </p>
       </div>
     );
@@ -40,12 +38,11 @@ const ProductGrid = ({ products = [], isWholesale = false }) => {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:gap-4 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4 xl:gap-5 2xl:grid-cols-5">
       {products.map((product) => (
-        <Link
+        <ProductCard
           key={product.inventory_id}
-          href={`/productDetails/${encodeURIComponent(product.product_name)}`}
-        >
-          <ProductCard product={product} isWholesale={isWholesale} />
-        </Link>
+          product={product}
+          isWholesale={isWholesale}
+        />
       ))}
     </div>
   );

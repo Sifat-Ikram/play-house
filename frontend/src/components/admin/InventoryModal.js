@@ -154,7 +154,11 @@ export default function InventoryModal({
           />
         </Field>
 
-        <Field label="Selling price (BDT)" required>
+        <Field
+          label="Selling price (BDT) — customer pays this"
+          hint="The price the customer pays at checkout"
+          required
+        >
           <input
             type="number"
             min="0"
@@ -166,7 +170,10 @@ export default function InventoryModal({
           />
         </Field>
 
-        <Field label="Buying price (BDT)">
+        <Field
+          label="Buying price / our cost (BDT)"
+          hint="What we pay for this toy. For profit reports only. Customers never see this."
+        >
           <input
             type="number"
             min="0"

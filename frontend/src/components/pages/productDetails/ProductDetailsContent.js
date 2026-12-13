@@ -8,12 +8,14 @@ import ProductDetailsTabs from "./ProductDetailsTabs";
 import ProductReviews from "./ProductReviews";
 import SimilarProducts from "./SimilarProducts";
 import ProductImageGallery from "./ProductImageGallery";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 const ProductDetailsContent = ({
   product,
   reviews = [],
   similarProducts = [],
 }) => {
+  const { t } = useLanguage();
   const [selectedInventory, setSelectedInventory] = useState(
     product?.inventory?.[0] || null,
   );
@@ -43,14 +45,14 @@ const ProductDetailsContent = ({
           href="/"
           className="text-[var(--ph-text-faint)] hover:text-[var(--ph-text)]"
         >
-          Home
+          {t("Home")}
         </Link>
         <FiChevronRight className="text-[var(--ph-text-faint)] text-[10px]" />
         <Link
           href="/product"
           className="text-[var(--ph-text-faint)] hover:text-[var(--ph-text)]"
         >
-          Products
+          {t("Products")}
         </Link>
         <FiChevronRight className="text-[var(--ph-text-faint)] text-[10px]" />
         <Link

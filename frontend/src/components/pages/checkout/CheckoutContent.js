@@ -92,6 +92,15 @@ const CheckoutContent = ({ initialProfile }) => {
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
 
+  // Coupon and gift options. The server checks both again when the order is
+  // created, so the browser price is only an estimate.
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState(null);
+  const [couponError, setCouponError] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftMessage, setGiftMessage] = useState("");
+
   const applyAddress = (a) => {
     setSelectedAddressId(a.id);
     setName(a.name);
@@ -231,7 +240,36 @@ const CheckoutContent = ({ initialProfile }) => {
   const vatRate = Number(storeConfig?.vat_rate ?? 0);
   const estimatedShipping = matchedZone ? Number(matchedZone.cost) : 0;
   const vatAmount = Math.round(((orderTotal * vatRate) / 100) * 100) / 100;
-  const estimatedTotal = orderTotal + estimatedShipping + vatAmount;
+  const giftWrapFee = giftWrap ? Number(storeConfig?.gift_wrap_fee || 0) : 0;
+  const couponDiscount = coupon?.discount || 0;
+  const estimatedTotal = Math.max(
+    0,
+    orderTotal + estimatedShipping + vatAmount + giftWrapFee - couponDiscount,
+  );
+
+  const applyCoupon = async () => {
+    setCouponError("");
+    if (!couponCode.trim()) {
+      setCoupon(null);
+      return;
+    }
+    setCouponBusy(true);
+    try {
+      const res = await fetch(`${baseUrl}/platform/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: couponCode, subtotal: orderTotal }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "This coupon is not valid");
+      setCoupon(json.data);
+    } catch (err) {
+      setCoupon(null);
+      setCouponError(err.message);
+    } finally {
+      setCouponBusy(false);
+    }
+  };
   const isOrderEmpty = orderItems.length === 0;
 
   const paymentOptions = [
@@ -267,7 +305,10 @@ const CheckoutContent = ({ initialProfile }) => {
       shipping_address: address,
       city,
       payment_method: paymentMethod,
+      gift_wrap: giftWrap,
+      gift_message: giftWrap ? giftMessage : "",
     };
+    if (coupon?.code) body.coupon_code = coupon.code;
     if (buyItem) {
       body.items = [
         { inventory_id: buyItem.inventory_id, quantity: buyItem.quantity },
@@ -883,6 +924,75 @@ const CheckoutContent = ({ initialProfile }) => {
 
               {/* Billing summary — order-2 on mobile/tablet (below), lg:order-2 stays right column */}
               <div className="order-2 space-y-6 lg:top-24 h-fit">
+                {/* Coupon and gift options */}
+                <div className="rounded-[24px] border border-[var(--ph-border)] bg-[var(--ph-surface)] p-4 sm:p-6">
+                  <h2
+                    className="mb-3 text-base font-semibold text-[var(--ph-text)] sm:text-lg"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    Offers & Gifts
+                  </h2>
+
+                  <div className="flex gap-2">
+                    <input
+                      value={couponCode}
+                      onChange={(e) => {
+                        setCouponCode(e.target.value.toUpperCase());
+                        setCoupon(null);
+                      }}
+                      placeholder="Coupon code"
+                      className="w-full rounded-full border px-4 py-2.5 text-sm outline-none"
+                      style={{ borderColor: "var(--ph-border)", backgroundColor: "var(--ph-bg)", color: "var(--ph-text)" }}
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      disabled={couponBusy}
+                      className="shrink-0 rounded-full px-4 py-2.5 text-sm font-bold text-[#1E2B2B] disabled:opacity-60"
+                      style={{ backgroundColor: "var(--ph-primary)" }}
+                    >
+                      {couponBusy ? "Checking..." : "Apply"}
+                    </button>
+                  </div>
+                  {couponError && (
+                    <p className="mt-2 text-xs font-semibold text-[var(--ph-coral)]">
+                      {couponError}
+                    </p>
+                  )}
+                  {coupon && (
+                    <p className="mt-2 text-xs font-semibold" style={{ color: "#1E9C79" }}>
+                      {coupon.code} gives you BDT {coupon.discount.toLocaleString()} off.
+                    </p>
+                  )}
+
+                  <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm text-[var(--ph-text-soft)]">
+                    <input
+                      type="checkbox"
+                      checked={giftWrap}
+                      onChange={(e) => setGiftWrap(e.target.checked)}
+                      className="mt-0.5"
+                      style={{ accentColor: "#F5A623" }}
+                    />
+                    <span>
+                      Gift wrap
+                      {Number(storeConfig?.gift_wrap_fee || 0) > 0
+                        ? ` (+BDT ${Number(storeConfig.gift_wrap_fee).toLocaleString()})`
+                        : ""}
+                    </span>
+                  </label>
+                  {giftWrap && (
+                    <textarea
+                      value={giftMessage}
+                      onChange={(e) => setGiftMessage(e.target.value)}
+                      maxLength={500}
+                      rows={2}
+                      placeholder="Gift message (optional)"
+                      className="mt-2 w-full resize-none rounded-xl border px-3 py-2 text-sm outline-none"
+                      style={{ borderColor: "var(--ph-border)", backgroundColor: "var(--ph-bg)", color: "var(--ph-text)" }}
+                    />
+                  )}
+                </div>
+
                 <div className="rounded-[24px] border border-[var(--ph-border)] bg-[var(--ph-surface)] p-4 sm:p-6">
                   <h2
                     className="text-base sm:text-lg font-semibold text-[var(--ph-text)] mb-4"
@@ -912,6 +1022,22 @@ const CheckoutContent = ({ initialProfile }) => {
                         <span>VAT ({vatRate}%)</span>
                         <span className="font-semibold text-[var(--ph-text)]">
                           BDT {vatAmount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {giftWrapFee > 0 && (
+                      <div className="flex justify-between text-[var(--ph-text-soft)]">
+                        <span>Gift wrap</span>
+                        <span className="font-semibold text-[var(--ph-text)]">
+                          BDT {giftWrapFee.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {couponDiscount > 0 && (
+                      <div className="flex justify-between" style={{ color: "#1E9C79" }}>
+                        <span>Coupon ({coupon.code})</span>
+                        <span className="font-semibold">
+                          -BDT {couponDiscount.toLocaleString()}
                         </span>
                       </div>
                     )}

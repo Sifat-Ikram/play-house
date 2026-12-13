@@ -15,6 +15,8 @@ const {
 const { validate } = require("../middleware/validate.middleware");
 const { roleSchema, deliveryZoneSchema } = require("../utils/validators");
 const analyticsController = require("../controllers/adminAnalytics.controller");
+const platformController = require("../controllers/platform.controller");
+const emailTemplateController = require("../controllers/emailTemplate.controller");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -38,6 +40,16 @@ router.patch(
   requireAdmin,
   validate(roleSchema),
   adminController.updateUserRole,
+);
+router.get(
+  "/users/:id/profile",
+  requireAdmin,
+  adminController.getCustomerProfile,
+);
+router.patch(
+  "/users/:id/permissions",
+  requireAdmin,
+  adminController.updateUserPermissions,
 );
 
 router.get("/products", adminController.listProducts);
@@ -140,6 +152,48 @@ router.delete(
   "/carts/:id",
   allow("carts:write"),
   adminOrderController.deleteCartItem,
+);
+
+// Store settings, coupons, support tickets, product questions and reports.
+router.get("/settings", platformController.getSettings);
+router.put("/settings", allow("*"), platformController.saveSettings);
+
+router.get("/coupons", platformController.listCoupons);
+router.post(
+  "/coupons",
+  allow("catalog:write"),
+  platformController.createCoupon,
+);
+router.put(
+  "/coupons/:id",
+  allow("catalog:write"),
+  platformController.updateCoupon,
+);
+router.delete("/coupons/:id", allow("*"), platformController.deleteCoupon);
+
+router.get("/support-tickets", platformController.listTickets);
+router.patch(
+  "/support-tickets/:id",
+  allow("orders:write"),
+  platformController.updateTicket,
+);
+
+router.get("/questions", platformController.listAllQuestions);
+router.patch(
+  "/questions/:id",
+  allow("catalog:write"),
+  platformController.answerQuestion,
+);
+
+router.get("/reports/profit", platformController.profit);
+router.get("/reports/export/:type", platformController.exportCsv);
+
+// Email templates: admin edits the words. Built-in text stays as fallback.
+router.get("/email-templates", allow("templates:write"), emailTemplateController.list);
+router.put(
+  "/email-templates/:key",
+  allow("templates:write"),
+  emailTemplateController.save,
 );
 
 router.get("/analytics", analyticsController.analytics);

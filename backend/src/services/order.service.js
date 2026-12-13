@@ -38,6 +38,9 @@ const placeOrder = async (data, user = null) => {
     throw badRequest("cart_token is required");
   }
 
+  const giftMessage = String(data.gift_message || "").trim();
+  if (giftMessage.length > 500) throw badRequest("Gift message is too long");
+
   const email = String(data.email || user?.email || "").trim();
   if (!email) {
     throw badRequest("email is required for order confirmation");
@@ -66,6 +69,9 @@ const placeOrder = async (data, user = null) => {
       shipping_address: String(data.shipping_address).trim(),
       city: String(data.city).trim(),
       payment_method: paymentMethod,
+      coupon_code: data.coupon_code ? String(data.coupon_code).trim() : null,
+      gift_wrap: data.gift_wrap === true,
+      gift_message: giftMessage,
     },
     { userId },
   );
@@ -95,9 +101,18 @@ const fetchOrdersByUserId = async (userId) => {
 const reorder = async (userId, orderId) =>
   orderModel.reorder(userId, orderId);
 
+// The customer cancels their own unpaid order. The email is fire-and-forget,
+// so a mail outage never blocks the cancellation.
+const cancelMyOrder = async (userId, orderId) => {
+  const order = await orderModel.cancelMyOrder(userId, orderId);
+  notifications.notifyOrderStatus(order);
+  return order;
+};
+
 module.exports = {
   placeOrder,
   fetchOrderById,
   fetchOrdersByUserId,
   reorder,
+  cancelMyOrder,
 };

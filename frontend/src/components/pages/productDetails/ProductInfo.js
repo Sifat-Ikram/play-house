@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -11,13 +11,20 @@ import {
   FiBox,
   FiUserCheck,
   FiTag,
+  FiHeart,
+  FiBarChart2,
 } from "react-icons/fi";
 import { useCart } from "@/provider/CartProvider";
+import { useLanguage } from "@/provider/LanguageProvider";
+import { useWishlist } from "@/provider/WishlistProvider";
 import NotifyMe from "./NotifyMe";
 
 const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
   const router = useRouter();
   const { addToCart, openCart } = useCart();
+  const { t } = useLanguage();
+  const { isWishlisted, isComparing, toggleWishlist, toggleCompare } =
+    useWishlist();
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState("age");
 
@@ -35,13 +42,9 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
     (item) => item.color_hex || item.color_name,
   );
 
-  // Discount calculation fix: Check if buying_price/mrp exists and is greater than selling_price
-  const discountPercent = useMemo(() => {
-    const originalPrice = Number(inv.buying_price || 0); // Consider renaming backend key to mrp/regular_price if buying_price means cost price
-    const selling = Number(inv.selling_price || 0);
-    if (!originalPrice || originalPrice <= selling) return null;
-    return Math.round(((originalPrice - selling) / originalPrice) * 100);
-  }, [inv]);
+  // buying_price is our cost. It must never be shown to customers as a
+  // crossed-out price. The customer pays selling_price only.
+  const discountPercent = null;
 
   // Buy Now never touches the cart. The checkout page reads this one item
   // from the URL and places an order for it alone.
@@ -72,7 +75,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
         style={{ fontFamily: "var(--font-body)" }}
       >
         <span style={{ color: inStock ? "#1E9C79" : "var(--ph-coral)" }}>
-          {inStock ? "In Stock" : "Out of Stock"}
+          {t(inStock ? "In Stock" : "Out of Stock")}
         </span>
 
         {product?.warranty_info && (
@@ -90,7 +93,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
           className="mt-2 text-xs sm:text-sm text-[var(--ph-text-soft)]"
           style={{ fontFamily: "var(--font-body)" }}
         >
-          Category:{" "}
+          {t("Category")}:{" "}
           <span className="font-semibold text-[var(--ph-text)]">
             {product.category_name}
           </span>
@@ -103,7 +106,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
             className="text-xs sm:text-sm font-semibold text-[var(--ph-text)] shrink-0"
             style={{ fontFamily: "var(--font-body)" }}
           >
-            Color:
+            {t("Color")}:
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             {inventoryList.map((item) => {
@@ -138,7 +141,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
       {product?.materials?.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold text-[var(--ph-text-soft)] flex items-center gap-1 mr-1">
-            <FiTag className="text-xs" /> Key Ingredients:
+            <FiTag className="text-xs" /> {t("Key Ingredients")}:
           </span>
           {product.materials.map((mat, idx) => (
             <span
@@ -153,28 +156,12 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
       )}
       {/* Price Section */}
       <div className="mt-4 flex items-end gap-3 flex-wrap">
-        {discountPercent && (
-          <span
-            className="text-sm sm:text-base text-[var(--ph-text-faint)] line-through"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            BDT {Number(inv.buying_price).toLocaleString()}
-          </span>
-        )}
         <span
           className="text-2xl sm:text-3xl font-bold text-[var(--ph-text)]"
           style={{ fontFamily: "var(--font-display)" }}
         >
           BDT {Number(inv.selling_price || 0).toLocaleString()}
         </span>
-        {discountPercent && (
-          <span
-            className="rounded-full px-2.5 py-1 text-[11px] font-bold text-white"
-            style={{ backgroundColor: "var(--ph-coral)" }}
-          >
-            -{discountPercent}%
-          </span>
-        )}
       </div>
       {/* Quantity & Purchase Buttons */}
       <div className="mt-5">
@@ -216,7 +203,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
                 className="w-full flex items-center justify-between px-4 py-3 bg-[var(--ph-surface)]"
               >
                 <span className="text-xs sm:text-sm font-bold text-[var(--ph-text)]">
-                  Age Range
+                  {t("Age Range")}
                 </span>
                 <FiChevronDown
                   className={`text-sm text-[var(--ph-text-faint)] transition-transform duration-200 ${
@@ -246,7 +233,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
                 className="w-full flex items-center justify-between px-4 py-3 bg-[var(--ph-surface)]"
               >
                 <span className="text-xs sm:text-sm font-bold text-[var(--ph-text)]">
-                  Interest
+                  {t("Interest")}
                 </span>
                 <FiChevronDown
                   className={`text-sm text-[var(--ph-text-faint)] transition-transform duration-200 ${
@@ -275,7 +262,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
                 className="w-full flex items-center justify-between px-4 py-3 bg-[var(--ph-surface)]"
               >
                 <span className="text-xs sm:text-sm font-bold text-[var(--ph-text)]">
-                  Occasion
+                  {t("Occasion")}
                 </span>
                 <FiChevronDown
                   className={`text-sm text-[var(--ph-text-faint)] transition-transform duration-200 ${
@@ -313,7 +300,7 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
               fontFamily: "var(--font-body)",
             }}
           >
-            <FiShoppingCart /> Add to Cart
+            <FiShoppingCart /> {t("Add to Cart")}
           </motion.button>
 
           <motion.button
@@ -328,8 +315,42 @@ const ProductInfo = ({ product, selectedInventory, onSelectInventory }) => {
               fontFamily: "var(--font-body)",
             }}
           >
-            <FiZap /> Buy Now
+            <FiZap /> {t("Buy Now")}
           </motion.button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product)}
+            aria-pressed={product ? isWishlisted(product.id) : false}
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold text-[var(--ph-text-soft)] transition-colors hover:border-[var(--ph-coral)] hover:text-[var(--ph-coral)]"
+            style={{ borderColor: "var(--ph-border)", fontFamily: "var(--font-body)" }}
+          >
+            <FiHeart
+              fill={product && isWishlisted(product.id) ? "currentColor" : "none"}
+            />
+            {t(
+              product && isWishlisted(product.id)
+                ? "Remove from wishlist"
+                : "Add to wishlist",
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleCompare(product)}
+            aria-pressed={product ? isComparing(product.id) : false}
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold text-[var(--ph-text-soft)] transition-colors hover:border-[var(--ph-accent)] hover:text-[var(--ph-accent)]"
+            style={{ borderColor: "var(--ph-border)", fontFamily: "var(--font-body)" }}
+          >
+            <FiBarChart2 />
+            {t(
+              product && isComparing(product.id)
+                ? "Remove from compare"
+                : "Add to compare",
+            )}
+          </button>
         </div>
         {!inStock && <NotifyMe inventoryId={inv.id} />}
       </div>

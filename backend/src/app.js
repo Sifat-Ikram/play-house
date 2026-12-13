@@ -9,7 +9,6 @@ const inventoryImageRoutes = require("./routes/inventoryImage.routes");
 const brandRoutes = require("./routes/brand.routes");
 const categoryRoutes = require("./routes/category.routes");
 const colorRoutes = require("./routes/color.routes");
-const comboRoutes = require("./routes/combo.routes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const cartRoutes = require("./routes/cart.routes");
 const productListingRoutes = require("./routes/productListing.route");
@@ -24,6 +23,7 @@ const addressRoutes = require("./routes/address.routes");
 const stockAlertRoutes = require("./routes/stockAlert.routes");
 const contactRoutes = require("./routes/contact.routes");
 const storefrontRoutes = require("./routes/storefront.routes");
+const platformRoutes = require("./routes/platform.routes");
 const paymentRoutes = require("./routes/payment.routes");
 const otpRoutes = require("./routes/otp.routes");
 
@@ -35,10 +35,15 @@ const { isOriginAllowed } = require("./utils/corsOrigins");
 const { rateLimit } = require("./middleware/rateLimit.middleware");
 const healthController = require("./controllers/health.controller");
 const env = require("./config/env");
+const { sentryMiddleware, captureError } = require("./config/sentry");
 
 const app = express();
 
 app.disable("x-powered-by");
+
+// Sentry request tracking must come before routes.
+for (const mw of sentryMiddleware()) app.use(mw);
+
 app.use(requestLogger);
 
 app.use(
@@ -112,8 +117,6 @@ app.use("/api/categories", categoryRoutes);
 
 app.use("/api/colors", colorRoutes);
 
-app.use("/api/combo", comboRoutes);
-
 app.use("/api/review", reviewRoutes);
 
 app.use("/api/product-listing", productListingRoutes);
@@ -146,8 +149,24 @@ app.use("/api/contact", contactRoutes);
 
 app.use("/api/storefront", storefrontRoutes);
 
+app.use("/api/platform", platformRoutes);
+
 // 404
 app.use(notFoundMiddleware);
+
+// Send server errors to Sentry too. The error middleware still hides detail.
+app.use((err, req, res, next) => {
+  const status = Number(err.statusCode || err.status) || 500;
+  if (status >= 500) {
+    captureError(err, {
+      request_id: req.id,
+      method: req.method,
+      path: req.originalUrl,
+      user_id: req.user?.id || null,
+    });
+  }
+  next(err);
+});
 
 // Error handler
 app.use(errorMiddleware);

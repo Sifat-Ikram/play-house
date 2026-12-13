@@ -61,9 +61,28 @@ const reorder = async (req, res) => {
   }
 };
 
+const cancelMyOrder = async (req, res) => {
+  try {
+    const order = await orderService.cancelMyOrder(
+      req.user.id,
+      req.params.id,
+    );
+    return res.status(200).json({
+      success: true,
+      message: "Order cancelled",
+      data: order,
+    });
+  } catch (error) {
+    return res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   placeOrder,
   getOrderById,
   getMyOrders,
   reorder,
+  cancelMyOrder,
 };

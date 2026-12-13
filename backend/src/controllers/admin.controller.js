@@ -47,4 +47,14 @@ module.exports = {
   updateUserRole: respond((req) =>
     adminService.updateUserRole(req.params.id, req.body.role, req.user.id),
   ),
+  getCustomerProfile: respond((req) =>
+    adminService.getCustomerProfile(req.params.id),
+  ),
+  updateUserPermissions: respond((req) =>
+    adminService.updateUserPermissions(
+      req.params.id,
+      req.body.permissions,
+      req.user.id,
+    ),
+  ),
 };

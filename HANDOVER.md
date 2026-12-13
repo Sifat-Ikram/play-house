@@ -52,6 +52,22 @@ UPDATE users SET role = 'admin' WHERE email = 'your-email@example.com';
 
 Register the account on the site first, then run this SQL.
 
+### 2.2 Seed data (optional)
+
+For a fresh database only. This adds demo accounts, one demo product and one inactive coupon. Do not run it on the live shop.
+
+```bash
+npm run seed
+```
+
+Demo logins (change the passwords at once if you seed a real shop):
+
+- Admin: `admin@playhouse.local` / `admin123`
+- Customer: `customer@playhouse.local` / `customer123`
+
+You can set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_EMAIL` and `SEED_CUSTOMER_PASSWORD` in `backend/.env`.
+The seed never adds duplicate rows. It refuses to run when `NODE_ENV=production` unless you also set `SEED_ALLOW_PRODUCTION=1`.
+
 ### 2.3 Frontend
 
 ```bash
@@ -145,6 +161,53 @@ Frontend needs only `NEXT_PUBLIC_API_URL`.
 
 ---
 
+## 4A. Backup and restore
+
+### Backup with Neon restore points (easiest)
+
+Neon saves the database history. You can go back to a point in time from the Neon console.
+
+1. Open your project at https://console.neon.tech.
+2. Open the **Branches** page.
+3. Click **Restore point** and create one before you change anything big. Name it with the date.
+4. To restore: open **Branches**, click the restore point, and choose **Restore**. This makes a new branch with the old data. Point `DATABASE_URL` at the new branch to use it.
+
+Important: a restore point is not a file backup. The history window depends on your Neon plan. Keep file backups too.
+
+### Backup to a file with pg_dump
+
+You need `pg_dump` on your computer. On Windows, install PostgreSQL tools from https://www.postgresql.org/download/windows/. The Neon connection string works with `pg_dump`.
+
+```bash
+cd backend
+pg_dump "%DATABASE_URL%" -f backup-YYYY-MM-DD.sql
+```
+
+On macOS or Linux, use `$DATABASE_URL` instead of `%DATABASE_URL%`.
+
+Keep the file in a safe place. Never commit it to git. It holds customer data.
+
+### Restore from a file
+
+```bash
+psql "%DATABASE_URL%" -f backup-YYYY-MM-DD.sql
+```
+
+This warning matters: restoring into a database that already has data can fail, or add duplicate rows. Use a new empty database for a file restore. Then point `DATABASE_URL` at it.
+
+### Undo a migration
+
+```bash
+cd backend
+npm run migrate:rollback        # undo the newest migration
+npm run migrate:rollback -- 2   # undo the newest two
+```
+
+Undo files live in `backend/db/migrations/down/`. Two migrations have no undo file: `000_baseline.sql` and `007_remove_combos.sql`. For those, restore from a Neon restore point or a file backup.
+
+A rollback deletes data. For example, rolling back the payments migration deletes payment records. Take a backup first.
+---
+
 ## 5. QA checklist
 
 Run this list after each deploy. Tick each line only when you see it work.
@@ -202,11 +265,81 @@ Run this list after each deploy. Tick each line only when you see it work.
 
 These items are not built. They are outside the current scope.
 
-- The footer newsletter form does not save addresses. There is no newsletter table or API.
-- Refunds are records only. No money moves through the app.
-- One parcel per order. Split shipments are not supported.
-- The storefront and the admin panel are English only.
+- The storefront is English only. The English/Bangla toggle was removed in Phase 1. Product names, descriptions and static legal pages stay in the language the admin typed.
+- Wishlist and product comparison are saved in the browser (localStorage). They do not follow the customer to another device or browser.
 - The AI assistant needs `OPENROUTER_API_KEY`. Without it the page shows an error.
+
+---
+
+## 6A. Phase 1 work (what changed)
+
+### English only
+
+The language toggle button is gone from the navbar. The site is English by default. The old Bangla choice in the browser is ignored now.
+
+### Sentry error reporting
+
+Sentry is off until you set a DSN key. Set the same DSN value in both places:
+
+- Backend (Vercel): `SENTRY_DSN`
+- Frontend (Vercel): `NEXT_PUBLIC_SENTRY_DSN`
+
+Get the DSN from sentry.io: create a project, then open Project Settings → Client Keys (DSN). Backend code: `backend/src/config/sentry.js`. Frontend code: `frontend/instrumentation-client.js`, `frontend/sentry.server.config.js`, `frontend/src/app/global-error.js`.
+
+### Structured logging
+
+Every API request is one JSON log line with the request id. Server errors also go to Sentry. See `backend/src/utils/logger.js`.
+
+### Email templates in admin
+
+New table `email_templates` (migration 010). Admin → Email Templates. Edit the subject and body. Turn "Use my text" off to keep the built-in text. You must run the migration first (see section 8).
+
+### Staff permissions per person
+
+Admin → Users → View. Tick only what that staff person may do. No ticks = normal role access. Admins always have full access. You cannot change your own permissions.
+
+### Customer profile in admin
+
+Admin → Users → View shows orders, support tickets and reviews for that person.
+
+### Shopper journey tests (Playwright)
+
+Installed in `frontend/`. Tests live in `frontend/e2e/shopper.spec.js`.
+
+```bash
+cd frontend
+npx playwright install chromium
+npm run build
+npm run start -- -p 3100
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:e2e
+```
+
+On Windows PowerShell use `$env:PLAYWRIGHT_BASE_URL="http://127.0.0.1:3100"`.
+
+---
+
+## 8. What you must do now (Phase 1)
+
+Do these steps in order. Do not skip step 1.
+
+1. Make a Neon restore point. Name it with today's date. (See section 4A.)
+2. Run the new migration in `backend/`:
+
+```bash
+cd backend
+npm run migrate
+```
+
+This applies `010_phase1_email_templates.sql`. It only adds one new table. It does not change orders, products or payments.
+
+3. Create a Sentry account at https://sentry.io. Make one project for the backend and use the same DSN value for the frontend. Copy the DSN key.
+4. In Vercel, set the DSN keys. Backend project: `SENTRY_DSN`. Frontend project: `NEXT_PUBLIC_SENTRY_DSN`. Then redeploy both projects.
+5. Open the live site. Check:
+   - There is no Bangla toggle button in the navbar.
+   - All words are English.
+   - Admin → Email Templates opens. Turn one template on, save, then place a small test order and check the email.
+   - Admin → Users → View opens for one customer.
+6. Run the browser tests on your computer (see section 6A).
 
 ---
 

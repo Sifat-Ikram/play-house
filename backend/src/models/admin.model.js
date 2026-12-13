@@ -25,10 +25,64 @@ const getStats = async () => {
 // ---------- Users ----------
 const listUsers = async () => {
   const result = await pool.query(`
-    SELECT id, name, email, phone_number, role, created_at
+    SELECT id, name, email, phone_number, role, permissions, created_at
     FROM users ORDER BY created_at DESC;
   `);
   return result.rows;
+};
+
+const getCustomerProfile = async (id) => {
+  const userResult = await pool.query(
+    `SELECT id, name, email, phone_number, role, permissions, created_at
+     FROM users WHERE id = $1;`,
+    [id],
+  );
+  const user = userResult.rows[0];
+  if (!user) return null;
+
+  const ordersResult = await pool.query(
+    `SELECT id, status, payment_status, payment_method, total, created_at
+     FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50;`,
+    [id],
+  );
+
+  const ticketsResult = await pool.query(
+    `SELECT id, subject, status, created_at FROM support_tickets
+     WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20;`,
+    [id],
+  );
+
+  const reviewsResult = await pool.query(
+    `SELECT id, rating, comment, created_at FROM reviews
+     WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20;`,
+    [id],
+  );
+
+  const totals = ordersResult.rows.reduce(
+    (acc, o) => {
+      acc.orders += 1;
+      if (o.status !== "cancelled") acc.spent += Number(o.total || 0);
+      return acc;
+    },
+    { orders: 0, spent: 0 },
+  );
+
+  return {
+    user,
+    stats: { orders: totals.orders, total_spent: Math.round(totals.spent * 100) / 100 },
+    orders: ordersResult.rows,
+    tickets: ticketsResult.rows,
+    reviews: reviewsResult.rows,
+  };
+};
+
+const updateUserPermissions = async (id, permissions) => {
+  const result = await pool.query(
+    `UPDATE users SET permissions = $1::jsonb, updated_at = NOW()
+     WHERE id = $2 RETURNING id, name, email, role, permissions;`,
+    [permissions === null ? null : JSON.stringify(permissions), id],
+  );
+  return result.rows[0];
 };
 
 // ---------- Products ----------
@@ -149,6 +203,10 @@ const inventoryValues = (d) => [
   toNum(d.color_id),
   d.sku || null,
   toNum(d.stock_quantity) ?? 0,
+  // Price meaning (Option A):
+  // selling_price = customer pays. buying_price = our cost (reports only).
+  // base_price blocker = old base price. Fallback chain kept for old rows.
+  toNum(d.base_price) ?? toNum(d.selling_price) ?? 0,
   toNum(d.buying_price) ?? 0,
   toNum(d.selling_price),
   toNum(d.min_wholesale_qty),
@@ -165,9 +223,9 @@ const createInventory = async (d) => {
 
     const result = await client.query(
       `INSERT INTO inventory
-        (product_id, color_id, sku, stock_quantity, buying_price, selling_price,
+        (product_id, color_id, sku, stock_quantity, base_price, buying_price, selling_price,
          min_wholesale_qty, wholesale_price, mark_unavailable, applicable_tax_percent, is_featured)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
        RETURNING *;`,
       [d.product_id, ...inventoryValues(d)],
     );
@@ -189,11 +247,11 @@ const updateInventory = async (id, d) => {
     await client.query("BEGIN");
 
     const result = await client.query(
-      `UPDATE inventory SET
-         color_id=$1, sku=$2, stock_quantity=$3, buying_price=$4, selling_price=$5,
-         min_wholesale_qty=$6, wholesale_price=$7, mark_unavailable=$8,
-         applicable_tax_percent=$9, is_featured=$10, updated_at=CURRENT_TIMESTAMP
-       WHERE id=$11 RETURNING *;`,
+            `UPDATE inventory SET
+         color_id=$1, sku=$2, stock_quantity=$3, base_price=$4, buying_price=$5, selling_price=$6,
+         min_wholesale_qty=$7, wholesale_price=$8, mark_unavailable=$9, applicable_tax_percent=$10,
+         is_featured=$11, updated_at=CURRENT_TIMESTAMP
+       WHERE id=$12 RETURNING *;`,
       [...inventoryValues(d), id],
     );
 
@@ -263,6 +321,8 @@ const getInventoryStock = async (id) => {
 module.exports = {
   getStats,
   listUsers,
+  getCustomerProfile,
+  updateUserPermissions,
   listProducts,
   getProductById,
   setProductFeatured,

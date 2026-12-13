@@ -14,18 +14,53 @@ const PERMISSIONS = {
   viewer: ["read"],
 };
 
-const can = (role, perm) =>
-  !!PERMISSIONS[role] &&
-  (PERMISSIONS[role].includes("*") || PERMISSIONS[role].includes(perm));
+// All permission names an admin can give to one staff user.
+const ALL_PERMISSIONS = [
+  "read",
+  "catalog:write",
+  "inventory:write",
+  "orders:write",
+  "carts:write",
+  "reviews:write",
+  "payments:write",
+  "settings:write",
+  "customers:read",
+  "reports:read",
+  "templates:write",
+];
+
+const parsePermissions = (value) => {
+  if (!value) return null;
+  if (Array.isArray(value)) return value.filter((p) => ALL_PERMISSIONS.includes(p));
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter((p) => ALL_PERMISSIONS.includes(p));
+  } catch {
+    return null;
+  }
+};
+
+// Rule: admin = everything. If a user has custom permissions, use only those.
+// If not, use the role defaults above. Old staff users keep full staff access.
+const can = (role, perm, customPermissions) => {
+  if (!PERMISSIONS[role]) return false;
+  if (PERMISSIONS[role].includes("*")) return true;
+  const list = parsePermissions(customPermissions);
+  if (list) return list.includes(perm) || list.includes("*");
+  return PERMISSIONS[role].includes(perm);
+};
 
 const loadRole = async (req, res, next) => {
   try {
     if (req.userRole) return next();
 
-    const result = await pool.query("SELECT role FROM users WHERE id = $1", [
-      req.user.id,
-    ]);
-    const role = result.rows[0]?.role;
+    const result = await pool.query(
+      "SELECT role, permissions FROM users WHERE id = $1",
+      [req.user.id],
+    );
+    const row = result.rows[0];
+    const role = row?.role;
 
     if (!role || !PERMISSIONS[role]) {
       return res
@@ -34,6 +69,7 @@ const loadRole = async (req, res, next) => {
     }
 
     req.userRole = role;
+    req.userPermissions = parsePermissions(row?.permissions);
     next();
   } catch (error) {
     next(error);
@@ -41,7 +77,7 @@ const loadRole = async (req, res, next) => {
 };
 
 const allow = (perm) => (req, res, next) => {
-  if (!can(req.userRole, perm)) {
+  if (!can(req.userRole, perm, req.userPermissions)) {
     return res.status(403).json({
       success: false,
       message:
@@ -57,4 +93,12 @@ const requirePermission = (perm) => [requireAuth, loadRole, allow(perm)];
 
 const requireAdmin = requirePermission("*");
 
-module.exports = { requirePermission, requireAdmin, allow, loadRole, can };
+module.exports = {
+  requirePermission,
+  requireAdmin,
+  allow,
+  loadRole,
+  can,
+  ALL_PERMISSIONS,
+  parsePermissions,
+};

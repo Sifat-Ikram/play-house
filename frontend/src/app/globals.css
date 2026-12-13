@@ -55,6 +55,12 @@
   --ph-text-faint: #6b7a78;
 }
 
+/* English only. The Bengali face is kept so old Bangla product text still renders. */
+html[lang="bn"] {
+  --font-display: var(--font-bengali);
+  --font-body: var(--font-bengali);
+}
+
 html {
   scroll-behavior: smooth;
   /* Keep in-page anchors clear of the sticky navbar */

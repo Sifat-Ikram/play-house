@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { FiPackage, FiChevronRight } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 const baseUrl =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -20,6 +21,7 @@ const STATUS_COLORS = {
 
 const OrdersContent = ({ initialOrders }) => {
   const { authFetch, isLoggedIn, isLoading: authLoading } = useAuth();
+  const { t } = useLanguage();
   const [orders, setOrders] = useState(initialOrders);
 
   useEffect(() => {
@@ -47,7 +49,7 @@ const OrdersContent = ({ initialOrders }) => {
           className="text-lg font-semibold text-[var(--ph-text)]"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          Please log in to view your orders
+          {t("Please log in to view your orders")}
         </p>
       </div>
     );
@@ -73,13 +75,13 @@ const OrdersContent = ({ initialOrders }) => {
               fontFamily: "var(--font-body)",
             }}
           >
-            Your Journey With Us
+            {t("Your Journey With Us")}
           </p>
           <h1
             className="text-2xl sm:text-3xl font-semibold text-[#1E2B2B]"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            My Orders
+            {t("My Orders")}
           </h1>
         </div>
       </section>
@@ -99,13 +101,13 @@ const OrdersContent = ({ initialOrders }) => {
             className="text-lg font-semibold text-[var(--ph-text)] mb-1.5"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            No orders yet
+            {t("No orders yet")}
           </h2>
           <p
             className="text-sm text-[var(--ph-text-soft)] mb-5"
             style={{ fontFamily: "var(--font-body)" }}
           >
-            Time to find your next favorite toy!
+            {t("Time to find your next favorite toy!")}
           </p>
           <Link
             href="/product"
@@ -115,7 +117,7 @@ const OrdersContent = ({ initialOrders }) => {
               fontFamily: "var(--font-body)",
             }}
           >
-            Browse Toys
+            {t("Browse Toys")}
           </Link>
         </div>
       ) : (

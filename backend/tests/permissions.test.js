@@ -21,4 +21,18 @@ describe("role permissions", () => {
   test("unknown role gets nothing", () => {
     expect(can("hacker", "read")).toBe(false);
   });
+  test("custom permissions replace the role defaults", () => {
+    expect(can("staff", "orders:write", ["read"])).toBe(false);
+    expect(can("staff", "read", ["read"])).toBe(true);
+  });
+  test("custom permissions can add payments access", () => {
+    expect(can("staff", "payments:write", ["payments:write"])).toBe(true);
+  });
+  test("no custom permissions keeps the role defaults", () => {
+    expect(can("staff", "orders:write", null)).toBe(true);
+    expect(can("staff", "orders:write", undefined)).toBe(true);
+  });
+  test("unknown permission names are ignored", () => {
+    expect(can("staff", "orders:write", ["hacker:all"])).toBe(false);
+  });
 });

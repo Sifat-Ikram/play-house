@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiX, FiTrash2, FiShoppingBag } from "react-icons/fi";
 import { useCart } from "@/provider/CartProvider";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 const CartItemRow = ({ item, onUpdateQuantity, onRemove }) => (
   <div className="flex gap-3 py-4 border-b border-[var(--ph-border)] last:border-b-0">
@@ -107,6 +108,7 @@ const CartItemRow = ({ item, onUpdateQuantity, onRemove }) => (
 const CartDrawer = () => {
   const { items, isOpen, closeCart, updateQuantity, removeItem, cartTotal } =
     useCart();
+  const { t } = useLanguage();
 
   // Lock the page behind the drawer and close it with Escape
   useEffect(() => {
@@ -159,14 +161,14 @@ const CartDrawer = () => {
                   className="text-base sm:text-lg font-semibold text-[var(--ph-text)]"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  Your Cart {items.length > 0 && `(${items.length})`}
+                  {t("Your Cart")} {items.length > 0 && `(${items.length})`}
                 </h2>
               </div>
 
               <button
                 type="button"
                 onClick={closeCart}
-                aria-label="Close cart"
+                                    aria-label={t("Close cart")}
                 className="flex h-9 w-9 items-center justify-center cursor-pointer rounded-full text-[var(--ph-text-soft)] hover:bg-[var(--ph-primary-soft)]"
               >
                 <FiX className="text-lg" />
@@ -190,13 +192,13 @@ const CartDrawer = () => {
                     className="text-sm font-semibold text-[var(--ph-text)] mb-1"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    Your cart is empty
+                    {t("Your cart is empty")}
                   </p>
                   <p
                     className="text-xs text-[var(--ph-text-faint)]"
                     style={{ fontFamily: "var(--font-body)" }}
                   >
-                    Add some toys to get started! 🧸
+                    {t("Add some toys to get started! 🧸")}
                   </p>
                 </div>
               ) : (
@@ -219,7 +221,7 @@ const CartDrawer = () => {
                     className="text-sm font-semibold text-[var(--ph-text-soft)]"
                     style={{ fontFamily: "var(--font-body)" }}
                   >
-                    Subtotal
+                    {t("Subtotal")}
                   </span>
                   <span
                     className="text-lg font-bold text-[var(--ph-text)]"
@@ -238,7 +240,7 @@ const CartDrawer = () => {
                     fontFamily: "var(--font-body)",
                   }}
                 >
-                  Checkout
+                  {t("Checkout")}
                 </Link>
               </div>
             )}

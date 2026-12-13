@@ -1,16 +1,22 @@
 const env = require("../config/env");
 const zoneModel = require("../models/deliveryZone.model");
 const { paymentMethodDetails } = require("../constants/payment");
+const platform = require("../models/platform.model");
 
 // Single source of truth for everything checkout needs to price an order, so
 // the browser never hardcodes shipping or VAT again.
 const getStorefrontConfig = async () => {
   const zones = await zoneModel.listActiveZones();
   const methods = paymentMethodDetails();
+  const settings = await platform.publicSettings();
 
   return {
-    currency: "BDT",
-    vat_rate: env.vatRate,
+    store_name: settings.store_name,
+    currency: settings.currency,
+    vat_rate: settings.vat_rate ?? env.vatRate,
+    gift_wrap_fee: settings.gift_wrap_fee,
+    support_email: settings.support_email,
+    support_phone: settings.support_phone,
     prices_include_vat: false,
     delivery_zones: zones.map((zone) => ({
       code: zone.code,

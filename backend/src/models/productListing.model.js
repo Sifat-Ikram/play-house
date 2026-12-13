@@ -59,7 +59,6 @@ const getProductListing = async (filters) => {
   const {
     brand,
     category,
-    combo,
     interest,
     occasion,
     minAge,
@@ -81,7 +80,6 @@ const getProductListing = async (filters) => {
     Priority:
     brand
     category
-    combo
     interest
     occasion
     age
@@ -101,26 +99,6 @@ const getProductListing = async (filters) => {
     `;
 
     values = [category];
-  } else if (combo) {
-    whereClause = `
-      WHERE p.id IN (
-        SELECT p2.id
-        FROM combo_items ci
-
-        JOIN inventory i2
-          ON ci.inventory_id = i2.id
-
-        JOIN products p2
-          ON i2.product_id = p2.id
-
-        JOIN combos co
-          ON ci.combo_id = co.id
-
-        WHERE LOWER(co.title) = LOWER($1)
-      )
-    `;
-
-    values = [combo];
   } else if (interest) {
     whereClause = `
       WHERE LOWER(p.interest) = LOWER($1)

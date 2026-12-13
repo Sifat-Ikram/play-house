@@ -5,7 +5,6 @@ export async function generateMetadata({ searchParams }) {
 
   const brand = params?.brand;
   const category = params?.category;
-  const combo = params?.combo;
   const interest = params?.interest;
   const occasion = params?.occasion;
   const search = params?.search;
@@ -19,9 +18,6 @@ export async function generateMetadata({ searchParams }) {
   } else if (category) {
     title = `${decodeURIComponent(category)} | Play House`;
     description = `Explore our ${decodeURIComponent(category)} collection.`;
-  } else if (combo) {
-    title = `${decodeURIComponent(combo)} Combo | Play House`;
-    description = `Get the best value with our ${decodeURIComponent(combo)} bundle.`;
   } else if (interest) {
     title = `${decodeURIComponent(interest)} Toys | Play House`;
     description = `Toys made for ${decodeURIComponent(interest)} lovers.`;
@@ -42,7 +38,6 @@ export default async function ProductPage({ searchParams }) {
   const params = await searchParams;
 
   const brand = params?.brand;
-  const combo = params?.combo;
   const minAge = params?.minAge;
   const maxAge = params?.maxAge;
   const search = params?.search;
@@ -91,7 +86,6 @@ export default async function ProductPage({ searchParams }) {
       <ProductPageContent
         brand={brand}
         category={category}
-        combo={combo}
         interest={interest}
         occasion={occasion}
         minAge={minAge}

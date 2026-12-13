@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { FiChevronLeft, FiMapPin, FiPhone, FiTruck } from "react-icons/fi";
 import MyOrderTracking from "./MyOrderTracking";
+import CancelOrderButton from "./CancelOrderButton";
 
 const OrderDetailContent = ({ order }) => {
   if (!order) {
@@ -19,6 +20,10 @@ const OrderDetailContent = ({ order }) => {
       </div>
     );
   }
+
+  const canCancel =
+    order.status === "pending" &&
+    ["unpaid", "failed"].includes(order.payment_status);
 
   return (
     <div className="w-11/12 max-w-3xl mx-auto py-8 sm:py-12">
@@ -51,15 +56,18 @@ const OrderDetailContent = ({ order }) => {
               })}
             </p>
           </div>
-          <span
-            className="rounded-full px-4 py-1.5 text-xs font-bold capitalize"
-            style={{
-              backgroundColor: "var(--ph-primary-soft)",
-              color: "var(--ph-primary-dark)",
-            }}
-          >
-            {order.status}
-          </span>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <span
+              className="rounded-full px-4 py-1.5 text-xs font-bold capitalize"
+              style={{
+                backgroundColor: "var(--ph-primary-soft)",
+                color: "var(--ph-primary-dark)",
+              }}
+            >
+              {order.status}
+            </span>
+            {canCancel && <CancelOrderButton orderId={order.id} />}
+          </div>
         </div>
       </div>
 

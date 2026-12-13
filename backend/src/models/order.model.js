@@ -2,6 +2,7 @@ const { pool } = require("../config/db");
 const env = require("../config/env");
 const { paymentWindowMinutes } = require("../constants/payment");
 const { resolveZone } = require("./deliveryZone.model");
+const platform = require("./platform.model");
 
 const round2 = (value) =>
   Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -109,9 +110,33 @@ const createOrder = async (data, { userId = null } = {}) => {
     const zone = await resolveZone(data.city, client);
     const shippingCost = round2(zone.cost);
 
-    const vatRate = env.vatRate;
+    // A coupon is checked inside this transaction. The row lock stops two
+    // buyers from using the last use at the same time.
+    const coupon = data.coupon_code
+      ? await platform.applyCoupon(client, data.coupon_code, subtotal)
+      : null;
+    const discountAmount = coupon ? coupon.discount : 0;
+
+    // Settings are optional until migration 008 runs; VAT then falls back to
+    // the environment value.
+    let storeSettings = null;
+    try {
+      storeSettings = await platform.getSettings(client);
+    } catch (error) {
+      if (error.code !== "42P01") throw error;
+    }
+    const vatRate =
+      storeSettings?.vat_rate === null || storeSettings?.vat_rate === undefined
+        ? env.vatRate
+        : Number(storeSettings.vat_rate);
     const vatAmount = round2((subtotal * vatRate) / 100);
-    const total = round2(subtotal + shippingCost + vatAmount);
+
+    const giftWrap = data.gift_wrap === true;
+    const giftWrapFee = giftWrap ? await platform.giftWrapFee(client) : 0;
+
+    const total = round2(
+      subtotal + shippingCost + vatAmount + giftWrapFee - discountAmount,
+    );
 
     // The order is held as pending until the payment window closes. Card
     // buyers get a short window, mobile-wallet buyers get a longer one.
@@ -126,9 +151,10 @@ const createOrder = async (data, { userId = null } = {}) => {
         user_id, cart_token, name, email, phone,
         shipping_address, city, delivery_option, payment_method,
         subtotal, shipping_cost, vat_rate, vat_amount, total,
+        coupon_code, discount_amount, gift_wrap, gift_message, gift_wrap_fee,
         status, payment_status, payment_due_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pending', 'unpaid', $15)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, 'pending', 'unpaid', $20)
       RETURNING *;`,
       [
         userId,
@@ -145,6 +171,11 @@ const createOrder = async (data, { userId = null } = {}) => {
         vatRate,
         vatAmount,
         total,
+        coupon ? coupon.code : null,
+        discountAmount,
+        giftWrap,
+        giftWrap ? String(data.gift_message || "").slice(0, 500) : null,
+        giftWrapFee,
         paymentDueAt,
       ],
     );
@@ -170,6 +201,8 @@ const createOrder = async (data, { userId = null } = {}) => {
         throw error;
       }
     }
+
+    if (coupon) await platform.markCouponUsed(client, coupon.code);
 
     // A Buy Now order leaves the cart exactly as it was.
     if (!directItems) {
@@ -315,10 +348,87 @@ const reorder = async (userId, orderId) => {
   return { added, skipped };
 };
 
+// A customer may cancel their own order while it is still unpaid and the shop
+// has not confirmed it. Stock is released at once, the same way the payment
+// window sweep releases it.
+const cancelMyOrder = async (userId, orderId) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const order = (
+      await client.query(
+        `SELECT * FROM orders WHERE id = $1 AND user_id = $2 FOR UPDATE;`,
+        [orderId, userId],
+      )
+    ).rows[0];
+
+    if (!order) {
+      const error = new Error("Order not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const cancellable =
+      order.status === "pending" &&
+      ["unpaid", "failed"].includes(order.payment_status);
+
+    if (!cancellable) {
+      const error = new Error(
+        ["pending_verification", "paid", "refunded"].includes(
+          order.payment_status,
+        )
+          ? "This order has a payment in progress. Please contact us to cancel it."
+          : "This order can no longer be cancelled",
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const items = await client.query(
+      `SELECT inventory_id, quantity FROM order_items WHERE order_id = $1;`,
+      [orderId],
+    );
+    for (const item of items.rows) {
+      await client.query(
+        `UPDATE inventory SET stock_quantity = stock_quantity + $1 WHERE id = $2;`,
+        [item.quantity, item.inventory_id],
+      );
+    }
+
+    await client.query(
+      `UPDATE payment_transactions
+       SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+       WHERE order_id = $1 AND status IN ('pending', 'failed', 'pending_verification');`,
+      [orderId],
+    );
+
+    const updated = (
+      await client.query(
+        `UPDATE orders
+         SET status = 'cancelled', payment_status = 'cancelled',
+             payment_due_at = NULL, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 RETURNING *;`,
+        [orderId],
+      )
+    ).rows[0];
+
+    await client.query("COMMIT");
+    return updated;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   createOrder,
   getOrderById,
   getOrdersByUserId,
   getOrderSummary,
   reorder,
+  cancelMyOrder,
 };

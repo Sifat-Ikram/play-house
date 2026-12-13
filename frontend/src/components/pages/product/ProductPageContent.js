@@ -32,7 +32,6 @@ const AGE_RANGES = {
 const ProductPageContent = ({
   brand,
   category,
-  combo,
   interest,
   occasion,
   minAge,
@@ -69,7 +68,7 @@ const ProductPageContent = ({
     setVisibleCount(LOAD_STEP);
     setPaginationMode("loadMore");
     setCurrentPage(1);
-  }, [brand, category, combo, interest, occasion, minAge, maxAge, search]);
+  }, [brand, category, interest, occasion, minAge, maxAge, search]);
 
   const activeFilterCount = Object.values(selectedFilters).reduce(
     (sum, arr) => sum + (arr?.length || 0),
@@ -214,7 +213,6 @@ const ProductPageContent = ({
       <ProductPageHeader
         brand={brand}
         category={category}
-        combo={combo}
         interest={interest}
         occasion={occasion}
         minAge={minAge}

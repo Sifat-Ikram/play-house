@@ -1,4 +1,8 @@
-import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Fredoka,
+  Noto_Sans_Bengali,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import QueryProvider from "@/provider/QueryProvider";
@@ -6,8 +10,11 @@ import Footer from "@/components/Footer";
 import { CartProvider } from "@/provider/CartProvider";
 import CartDrawer from "@/components/cart/CartDrawer";
 import { AuthProvider } from "@/provider/AuthProvider";
+import { LanguageProvider } from "@/provider/LanguageProvider";
+import { WishlistProvider } from "@/provider/WishlistProvider";
 import CustomCursor from "@/components/ui/CustomCursor";
 import ChromeGate from "@/components/ui/ChromeGate";
+import CompareBar from "@/components/compare/CompareBar";
 
 const fredoka = Fredoka({
   variable: "--font-fredoka",
@@ -19,6 +26,13 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
+});
+
+// English only site. The Bangla font is kept so old Bangla product text still renders.
+const notoBengali = Noto_Sans_Bengali({
+  variable: "--font-bengali",
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const SITE_URL = "https://play-house-phi.vercel.app";
@@ -100,7 +114,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       dir="ltr"
-      className={`${fredoka.variable} ${plusJakarta.variable} h-full antialiased`}
+      className={`${fredoka.variable} ${plusJakarta.variable} ${notoBengali.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[var(--ph-bg)] text-[var(--ph-text)] font-[var(--font-body)]">
         <a
@@ -119,25 +133,32 @@ export default function RootLayout({ children }) {
           }}
         />
         <QueryProvider>
-          <AuthProvider>
-            <CartProvider>
-              <ChromeGate>
-                <Navbar />
-              </ChromeGate>
-              <div id="main-content" tabIndex={-1} className="outline-none">
-                {children}
-              </div>
-              <ChromeGate>
-                <Footer />
-              </ChromeGate>
-              <ChromeGate>
-                <CartDrawer />
-              </ChromeGate>
-              <ChromeGate>
-                <CustomCursor />
-              </ChromeGate>
-            </CartProvider>
-          </AuthProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <CartProvider>
+                <WishlistProvider>
+                  <ChromeGate>
+                    <Navbar />
+                  </ChromeGate>
+                  <div id="main-content" tabIndex={-1} className="outline-none">
+                    {children}
+                  </div>
+                  <ChromeGate>
+                    <Footer />
+                  </ChromeGate>
+                  <ChromeGate>
+                    <CompareBar />
+                  </ChromeGate>
+                  <ChromeGate>
+                    <CartDrawer />
+                  </ChromeGate>
+                  <ChromeGate>
+                    <CustomCursor />
+                  </ChromeGate>
+                </WishlistProvider>
+              </CartProvider>
+            </AuthProvider>
+          </LanguageProvider>
         </QueryProvider>
       </body>
     </html>

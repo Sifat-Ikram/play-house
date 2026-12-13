@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiChevronRight, FiChevronDown, FiCheck, FiMenu } from "react-icons/fi";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 const FILTER_META = {
   brand: { label: "Brand", eyebrow: "Shopping By Brand", emoji: "🏷️" },
   category: { label: "Category", eyebrow: "Shopping By Category", emoji: "🧩" },
-  combo: { label: "Combo Offer", eyebrow: "Bundled Just For You", emoji: "🎁" },
   interest: { label: "Interest", eyebrow: "Shopping By Interest", emoji: "🚗" },
   occasion: { label: "Occasion", eyebrow: "Shopping By Occasion", emoji: "🎉" },
   age: { label: "Age Group", eyebrow: "Shopping By Age", emoji: "⭐" },
@@ -29,12 +29,6 @@ const THEME_BY_TYPE = {
     blob1: "var(--ph-accent)",
     blob2: "var(--ph-coral)",
     eyebrowColor: "var(--ph-accent-dark)",
-  },
-  combo: {
-    bg: "#FBD48A",
-    blob1: "var(--ph-primary-dark)",
-    blob2: "var(--ph-accent)",
-    eyebrowColor: "var(--ph-primary-dark)",
   },
   interest: {
     bg: "#9FE8CE",
@@ -77,7 +71,6 @@ const THEME_BY_TYPE = {
 const TAGLINES = {
   brand: "Handpicked favorites from this brand",
   category: "Everything little hands will love",
-  combo: "More fun, better value, all in one",
   interest: "Toys made for what they love most",
   occasion: "The perfect pick for the moment",
   age: "Just right for this stage of play",
@@ -96,7 +89,6 @@ const SORT_OPTIONS = [
 const getFilterType = ({
   brand,
   category,
-  combo,
   interest,
   occasion,
   minAge,
@@ -105,7 +97,6 @@ const getFilterType = ({
 }) => {
   if (brand) return "brand";
   if (category) return "category";
-  if (combo) return "combo";
   if (interest) return "interest";
   if (occasion) return "occasion";
   if (minAge !== undefined && minAge !== null) return "age";
@@ -118,7 +109,6 @@ const getFilterDisplayValue = ({
   filterType,
   brand,
   category,
-  combo,
   interest,
   occasion,
   minAge,
@@ -130,8 +120,6 @@ const getFilterDisplayValue = ({
       return decodeURIComponent(brand);
     case "category":
       return decodeURIComponent(category);
-    case "combo":
-      return decodeURIComponent(combo);
     case "interest":
       return decodeURIComponent(interest);
     case "occasion":
@@ -152,7 +140,6 @@ const getFilterDisplayValue = ({
 const ProductPageHeader = ({
   brand,
   category,
-  combo,
   interest,
   occasion,
   minAge,
@@ -167,6 +154,7 @@ const ProductPageHeader = ({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   const sortWrapRef = useRef(null);
   const [isSortOpen, setIsSortOpen] = useState(false);
@@ -176,25 +164,23 @@ const ProductPageHeader = ({
       getFilterType({
         brand,
         category,
-        combo,
         interest,
         occasion,
         minAge,
         search,
         wholesale,
       }),
-    [brand, category, combo, interest, occasion, minAge, search, wholesale],
+    [brand, category, interest, occasion, minAge, search, wholesale],
   );
 
   const filterValue = useMemo(
     () =>
       filterType
-        ? getFilterDisplayValue({
-            filterType,
-            brand,
-            category,
-            combo,
-            interest,
+                  ? getFilterDisplayValue({
+              filterType,
+              brand,
+              category,
+              interest,
             occasion,
             minAge,
             maxAge,
@@ -205,7 +191,6 @@ const ProductPageHeader = ({
       filterType,
       brand,
       category,
-      combo,
       interest,
       occasion,
       minAge,
@@ -222,6 +207,10 @@ const ProductPageHeader = ({
   const theme = THEME_BY_TYPE[filterType] || THEME_BY_TYPE.default;
   const tagline = TAGLINES[filterType] || TAGLINES.default;
   const isSearch = filterType === "search";
+  const displayValue =
+    filterValue === "All Products" || filterValue === "Wholesale Deals"
+      ? t(filterValue)
+      : filterValue;
 
   const currentSort = searchParams.get("sort") || "default";
   const currentSortLabel =
@@ -295,20 +284,20 @@ const ProductPageHeader = ({
               href="/"
               className="font-medium text-[#1E2B2B]/60 hover:text-[#1E2B2B] transition-colors"
             >
-              Home
+              {t("Home")}
             </Link>
             <FiChevronRight className="text-[#1E2B2B]/45 text-[9px] sm:text-[10px]" />
             <Link
               href="/product"
               className="font-medium text-[#1E2B2B]/60 hover:text-[#1E2B2B] transition-colors"
             >
-              Products
+              {t("Products")}
             </Link>
             {filterType && (
               <>
                 <FiChevronRight className="text-[#1E2B2B]/45 text-[9px] sm:text-[10px]" />
                 <span className="font-semibold text-[#1E2B2B] truncate max-w-[100px] sm:max-w-[140px] md:max-w-none">
-                  {filterValue}
+                  {displayValue}
                 </span>
               </>
             )}
@@ -324,7 +313,7 @@ const ProductPageHeader = ({
               color: theme.eyebrowColor,
             }}
           >
-            {meta.eyebrow}
+            {t(meta.eyebrow)}
           </motion.p>
 
           {isSearch ? (
@@ -337,7 +326,7 @@ const ProductPageHeader = ({
             >
               Results for{" "}
               <span className="relative inline-block">
-                <span className="relative z-10">{filterValue}</span>
+                <span className="relative z-10">{displayValue}</span>
                 <span
                   className="absolute inset-x-0 bottom-[2px] -z-0 h-[38%] -rotate-1"
                   style={{
@@ -355,7 +344,7 @@ const ProductPageHeader = ({
               className="text-xl sm:text-2xl md:text-3xl lg:text-[2.6rem] font-semibold text-[#1E2B2B] leading-tight tracking-tight max-w-lg"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              {filterValue}
+              {displayValue}
             </motion.h1>
           )}
 
@@ -366,7 +355,7 @@ const ProductPageHeader = ({
             className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs md:text-sm font-medium text-[#1E2B2B]/70 max-w-md"
             style={{ fontFamily: "var(--font-body)" }}
           >
-            {tagline} ✨
+            {t(tagline)} ✨
           </motion.p>
         </div>
       </section>
@@ -381,7 +370,7 @@ const ProductPageHeader = ({
               type="button"
               onClick={() => onToggleFilters?.(!isFiltersOpen)}
               aria-pressed={isFiltersOpen}
-              aria-label="Toggle filters"
+              aria-label={t("Toggle filters")}
               className={`
                                 relative flex h-9 w-9 sm:h-10 sm:w-10 md:h-11 md:w-11 shrink-0 items-center justify-center
                                 rounded-full border transition-colors duration-200
@@ -410,7 +399,7 @@ const ProductPageHeader = ({
               <span className="text-[var(--ph-text)] font-bold">
                 {productCount}
               </span>{" "}
-              {productCount === 1 ? "product" : "products"} found
+              {productCount === 1 ? t("product found") : t("products found")}
             </p>
           </div>
 
@@ -426,9 +415,9 @@ const ProductPageHeader = ({
               aria-expanded={isSortOpen}
             >
               <span className="hidden lg:inline text-[var(--ph-text-faint)] font-medium mr-2">
-                Sort:
+                {t("Sort")}:
               </span>
-              <span className="truncate">{currentSortLabel}</span>
+              <span className="truncate">{t(currentSortLabel)}</span>
               <FiChevronDown
                 className={`shrink-0 text-xs sm:text-sm text-[var(--ph-text-faint)] transition-transform duration-200 ${isSortOpen ? "rotate-180" : ""}`}
               />
@@ -461,7 +450,7 @@ const ProductPageHeader = ({
                           <span
                             className={`truncate ${isSelected ? "font-bold text-[var(--ph-text)]" : "text-[var(--ph-text-soft)]"}`}
                           >
-                            {option.label}
+                            {t(option.label)}
                           </span>
                           {isSelected && (
                             <FiCheck

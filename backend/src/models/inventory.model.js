@@ -4,6 +4,7 @@ const INVENTORY_FIELDS = [
   "color_id",
   "sku",
   "stock_quantity",
+  "base_price",
   "buying_price",
   "selling_price",
   "min_wholesale_qty",
@@ -28,6 +29,7 @@ const createInventory = async (data) => {
       color_id,
       sku,
       stock_quantity,
+      base_price,
       buying_price,
       selling_price,
       min_wholesale_qty,
@@ -36,16 +38,21 @@ const createInventory = async (data) => {
       applicable_tax_percent,
       is_featured
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
     RETURNING *;
   `;
 
+  // Price meaning:
+  // - selling_price = price the customer pays (cart, checkout, public pages)
+  // - buying_price  = our cost. Internal only. Never shown to customers.
+  // - base_price    = kept for old data. Do not use for checkout.
   const values = [
     data.product_id,
     data.color_id ?? null,
     data.sku ?? null,
-    data.stock_quantity ?? data.quantity ?? 0,
-    data.buying_price ?? data.base_price ?? 0,
+    data.stock_quantity ?? 0,
+    data.base_price ?? data.selling_price ?? 0,
+    data.buying_price ?? 0,
     data.selling_price,
     data.min_wholesale_qty ?? 0,
     data.wholesale_price ?? 0,

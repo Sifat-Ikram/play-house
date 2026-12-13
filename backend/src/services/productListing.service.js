@@ -4,7 +4,6 @@ const getProductListing = async (queryParams) => {
   const {
     brand,
     category,
-    combo,
     interest,
     occasion,
     minAge,
@@ -16,7 +15,6 @@ const getProductListing = async (queryParams) => {
   const filters = {
     brand: brand || null,
     category: category || null,
-    combo: combo || null,
     interest: interest || null,
     occasion: occasion || null,
     minAge: minAge !== undefined ? minAge : null,

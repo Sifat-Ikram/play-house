@@ -5,27 +5,23 @@ const createInventory = async (data) => {
         throw new Error("Product ID is required");
     }
 
-    if (data.quantity === undefined) {
-        throw new Error("Quantity is required");
-    }
-
-    if (data.base_price === undefined) {
-        throw new Error("Base price is required");
+    if (data.stock_quantity === undefined) {
+        throw new Error("Stock quantity is required");
     }
 
     if (data.selling_price === undefined) {
         throw new Error("Selling price is required");
     }
 
-    if (data.quantity < 0) {
-        throw new Error("Quantity cannot be negative");
+    if (data.stock_quantity < 0) {
+        throw new Error("Stock quantity cannot be negative");
     }
 
-    if (data.base_price < 0 || data.selling_price < 0) {
+    if ((data.base_price ?? 0) < 0 || (data.buying_price ?? 0) < 0 || data.selling_price < 0) {
         throw new Error("Price cannot be negative");
     }
 
-    if (data.selling_price < data.base_price) {
+    if (data.base_price !== undefined && data.selling_price < data.base_price) {
         throw new Error(
             "Selling price cannot be lower than base price"
         );
@@ -55,8 +51,15 @@ const updateInventory = async (id, data) => {
         throw new Error("Inventory not found");
     }
 
-    if (data.quantity !== undefined && data.quantity < 0) {
-        throw new Error("Quantity cannot be negative");
+    if (data.stock_quantity !== undefined && data.stock_quantity < 0) {
+        throw new Error("Stock quantity cannot be negative");
+    }
+
+    if (
+        data.buying_price !== undefined &&
+        data.buying_price < 0
+    ) {
+        throw new Error("Buying price cannot be negative");
     }
 
     if (

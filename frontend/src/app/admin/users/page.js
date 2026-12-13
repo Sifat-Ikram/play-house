@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Swal from "@/lib/swal";
 import useAdminApi from "@/components/admin/useAdminApi";
 import { useAuth } from "@/provider/AuthProvider";
@@ -85,15 +86,13 @@ export default function AdminUsersPage() {
               <th className="px-4 py-3">Phone</th>
               <th className="px-4 py-3">Joined</th>
               <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Profile</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
               <tr>
-                <td
-                  colSpan={5}
-                  className="px-4 py-6 text-center text-[var(--ph-text-faint)]"
-                >
+                                <td colSpan={6} className="px-4 py-6 text-center text-[var(--ph-text-faint)]">
                   Loading...
                 </td>
               </tr>
@@ -136,6 +135,15 @@ export default function AdminUsersPage() {
                       />
                     )}
                   </div>
+                </td>
+                <td className="px-4 py-3">
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="text-sm font-bold"
+                    style={{ color: "var(--ph-accent)" }}
+                  >
+                    View
+                  </Link>
                 </td>
               </tr>
             ))}

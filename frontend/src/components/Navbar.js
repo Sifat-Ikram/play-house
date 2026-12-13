@@ -18,6 +18,7 @@ import {
   IoPersonOutline,
   IoLogOutOutline,
 } from "react-icons/io5";
+import { FiBarChart2, FiHeart } from "react-icons/fi";
 
 import logo from "@/assets/navbarLogo.webp";
 import useCategory from "@/hooks/useCategory";
@@ -25,6 +26,8 @@ import useBrand from "@/hooks/useBrand";
 import { useCart } from "@/provider/CartProvider";
 import { useAuth } from "@/provider/AuthProvider";
 import useProductSuggestions from "@/hooks/useProductSuggestions";
+import { useLanguage } from "@/provider/LanguageProvider";
+import { useWishlist } from "@/provider/WishlistProvider";
 
 const PLACEHOLDER =
   "https://i.ibb.co.com/rKyYKgDT/multimedia-communication-image-placeholder-photography-landscape-image-comics-picture-photo-gallery.webp";
@@ -88,6 +91,8 @@ function EmptyState({ label }) {
 const Navbar = () => {
   const { cartCount, openCart } = useCart();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
+  const { wishlistCount, compareCount } = useWishlist();
   const router = useRouter();
   const pathname = usePathname();
   const mobileMenuRef = useRef(null);
@@ -384,10 +389,7 @@ const Navbar = () => {
         <span className="pointer-events-none absolute left-1/2 -bottom-0.5 h-[2px] w-0 -translate-x-1/2 rounded-full bg-[#1E2B2B] transition-all duration-300 group-hover:w-3/5" />
       </button>
 
-      <DesktopDropdown
-        type={type}
-        align={type === "combo" ? "right" : "left"}
-      />
+      <DesktopDropdown type={type} align="left" />
     </li>
   );
 
@@ -410,7 +412,7 @@ const Navbar = () => {
               onClick={() => setMobileDrill(type)}
               className="flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left text-sm font-bold text-[var(--ph-text-soft)] transition-all duration-200 hover:bg-[var(--ph-primary-soft)]"
             >
-              <span>{label}</span>
+              <span>{t(label)}</span>
               <IoChevronForward className="text-[var(--ph-text-faint)]" />
             </button>
           </li>
@@ -422,7 +424,7 @@ const Navbar = () => {
             onClick={handleLinkClick}
             className={mobileLinkClass("/wholeSale/36")}
           >
-            Wholesale
+            {t("Wholesale")}
           </Link>
         </li>
 
@@ -432,7 +434,7 @@ const Navbar = () => {
             onClick={handleLinkClick}
             className={mobileLinkClass("/aboutUs")}
           >
-            About Us
+            {t("About Us")}
           </Link>
         </li>
 
@@ -443,7 +445,39 @@ const Navbar = () => {
             className={`${mobileLinkClass("/ai-assistant")} justify-start gap-2`}
           >
             <IoSparklesOutline className="text-lg" />
-            AI Assistant
+            {t("AI Assistant")}
+          </Link>
+        </li>
+
+        <li>
+          <Link
+            href="/wishlist"
+            onClick={handleLinkClick}
+            className={`${mobileLinkClass("/wishlist")} justify-start gap-2`}
+          >
+            <FiHeart className="text-lg" />
+            {t("Wishlist")}
+            {wishlistCount > 0 && (
+              <span className="ml-auto rounded-full bg-[var(--ph-primary-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--ph-primary-dark)]">
+                {wishlistCount}
+              </span>
+            )}
+          </Link>
+        </li>
+
+        <li>
+          <Link
+            href="/compare"
+            onClick={handleLinkClick}
+            className={`${mobileLinkClass("/compare")} justify-start gap-2`}
+          >
+            <FiBarChart2 className="text-lg" />
+            {t("Compare")}
+            {compareCount > 0 && (
+              <span className="ml-auto rounded-full bg-[var(--ph-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--ph-accent-dark)]">
+                {compareCount}
+              </span>
+            )}
           </Link>
         </li>
 
@@ -456,7 +490,7 @@ const Navbar = () => {
                 className={`${mobileLinkClass("/profile")} justify-start gap-2`}
               >
                 <IoPersonOutline className="text-lg" />
-                Profile
+                {t("Profile")}
               </Link>
             </li>
 
@@ -467,7 +501,7 @@ const Navbar = () => {
                 className={`${mobileLinkClass("/orders")} justify-start gap-2`}
               >
                 <IoCartOutline className="text-lg" />
-                My Orders
+                {t("My Orders")}
               </Link>
             </li>
 
@@ -477,7 +511,7 @@ const Navbar = () => {
                 onClick={handleLinkClick}
                 className={mobileLinkClass("/track")}
               >
-                Track Order
+                {t("Track Order")}
               </Link>
             </li>
 
@@ -491,7 +525,7 @@ const Navbar = () => {
                 className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left text-sm font-semibold text-[var(--ph-coral)] transition-all duration-200 hover:bg-[var(--ph-coral)]/10"
               >
                 <IoLogOutOutline className="text-lg" />
-                Logout
+                {t("Logout")}
               </button>
             </li>
           </>
@@ -502,7 +536,7 @@ const Navbar = () => {
               onClick={handleLinkClick}
               className={mobileLinkClass("/logIn")}
             >
-              Login
+              {t("Login")}
             </Link>
           </li>
         )}
@@ -531,7 +565,7 @@ const Navbar = () => {
 
         <div>
           <span className="text-sm font-extrabold text-[var(--ph-text)]">
-            {DRILL_TITLES[mobileDrill]}
+            {t(DRILL_TITLES[mobileDrill])}
           </span>
         </div>
       </div>
@@ -557,7 +591,7 @@ const Navbar = () => {
               type="button"
               onClick={toggleMobileMenu}
               className="flex h-9 w-9 sm:h-10 sm:w-10 md:h-10 md:w-10 items-center justify-center rounded-full text-[#1E2B2B] transition-colors hover:bg-black/[0.08] dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07]"
-              aria-label="Toggle navigation menu"
+              aria-label={t("Toggle navigation menu")}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-nav-menu"
             >
@@ -607,8 +641,8 @@ const Navbar = () => {
         {/* Desktop navigation — unchanged, lg+ only */}
         <nav className="hidden flex-1 justify-center lg:flex">
           <ul className="flex items-center gap-1 lg:gap-2 xl:gap-3">
-            {navDropdownButton("category", "Categories")}
-            {navDropdownButton("brand", "Brands")}
+            {navDropdownButton("category", t("Categories"))}
+            {navDropdownButton("brand", t("Brands"))}
 
             <li>
               <Link
@@ -616,7 +650,7 @@ const Navbar = () => {
                 className={desktopLinkClass("/wholesale/36")}
               >
                 <span className="relative rounded-full px-2.5 py-2 transition-colors hover:bg-black/[0.06]">
-                  Wholesale
+                  {t("Wholesale")}
                   <span className="pointer-events-none absolute left-1/2 -bottom-0.5 h-[2px] w-0 -translate-x-1/2 rounded-full bg-[#1E2B2B] transition-all duration-300 group-hover:w-3/5" />
                 </span>
               </Link>
@@ -625,7 +659,7 @@ const Navbar = () => {
             <li>
               <Link href="/aboutUs" className={desktopLinkClass("/aboutUs")}>
                 <span className="relative rounded-full px-2.5 py-2 transition-colors hover:bg-black/[0.06]">
-                  About Us
+                  {t("About Us")}
                   <span className="pointer-events-none absolute left-1/2 -bottom-0.5 h-[2px] w-0 -translate-x-1/2 rounded-full bg-[#1E2B2B] transition-all duration-300 group-hover:w-3/5" />
                 </span>
               </Link>
@@ -636,7 +670,7 @@ const Navbar = () => {
         {/* Right controls — compact, consistent icon buttons, responsive below lg */}
         <div
           ref={searchWrapRef}
-          className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-2.5"
+          className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 md:gap-2 xl:gap-2.5"
         >
           {/* Inline expanding search input — lg and above only */}
           <div className="hidden lg:block">
@@ -656,14 +690,14 @@ const Navbar = () => {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search toys..."
-                      aria-label="Search toys"
+                      placeholder={t("Search toys...")}
+                      aria-label={t("Search toys")}
                       className="w-full rounded-full border border-black/10 bg-[var(--ph-surface)] px-4 py-2.5 pr-10 text-sm font-semibold text-[var(--ph-text)] outline-none placeholder:text-[var(--ph-text-faint)] transition-all"
                     />
 
                     <button
                       type="submit"
-                      aria-label="Submit search"
+                      aria-label={t("Submit search")}
                       className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-primary-soft)] hover:text-[var(--ph-text)]"
                     >
                       <IoSearchOutline className="text-lg" />
@@ -676,7 +710,7 @@ const Navbar = () => {
                       >
                         {suggestionsLoading ? (
                           <li className="px-4 py-3 text-xs font-medium text-[var(--ph-text-faint)]">
-                            Searching...
+                            {t("Searching...")}
                           </li>
                         ) : (
                           suggestions.map((suggestion) => (
@@ -701,6 +735,20 @@ const Navbar = () => {
             </AnimatePresence>
           </div>
 
+          {/* Wishlist — always visible; small screens also have it in the menu */}
+          <Link
+            href="/wishlist"
+            aria-label={t("Wishlist")}
+            className="relative flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center rounded-full text-[#1E2B2B] transition-colors hover:bg-black/[0.08] dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07]"
+          >
+            <FiHeart className="text-[18px] sm:text-[20px]" />
+            {wishlistCount > 0 && (
+              <span className="absolute right-0 top-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--ph-coral)] px-1 text-[7px] font-extrabold text-white ring-2 ring-[var(--ph-primary)] dark:ring-[var(--ph-surface)]">
+                {wishlistCount > 99 ? "99+" : wishlistCount}
+              </span>
+            )}
+          </Link>
+
           {/* Search icon — responsive size for all screens below lg, unchanged at lg+ */}
           <motion.button
             whileHover={{ scale: 1.08 }}
@@ -708,7 +756,7 @@ const Navbar = () => {
             type="button"
             onClick={toggleSearch}
             className="cursor-pointer flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center rounded-full text-[#1E2B2B] transition-colors hover:bg-black/[0.08] dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07]"
-            aria-label={isSearchOpen ? "Close search" : "Search"}
+            aria-label={t(isSearchOpen ? "Close search" : "Search")}
           >
             {isSearchOpen ? (
               <IoClose className="text-[18px] sm:text-[20px]" />
@@ -723,13 +771,13 @@ const Navbar = () => {
             whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => router.push("/ai-assistant")}
-            className="cursor-pointer flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 lg:h-auto lg:w-auto rounded-full border border-transparent lg:border-[#1E2B2B]/10 bg-transparent lg:bg-[var(--ph-surface)] lg:px-2.5 lg:py-2 text-[#1E2B2B] lg:shadow-sm transition-all duration-200 hover:bg-black/[0.08] lg:hover:bg-[var(--ph-surface)] lg:hover:border-[#1E2B2B]/20 lg:hover:shadow-md dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07] dark:lg:bg-white/10 dark:lg:border-white/10"
-            aria-label="AI Assistant"
+            className="cursor-pointer hidden sm:flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 lg:h-auto lg:w-auto rounded-full border border-transparent lg:border-[#1E2B2B]/10 bg-transparent lg:bg-[var(--ph-surface)] lg:px-2 xl:px-2.5 lg:py-2 text-[#1E2B2B] lg:shadow-sm transition-all duration-200 hover:bg-black/[0.08] lg:hover:bg-[var(--ph-surface)] lg:hover:border-[#1E2B2B]/20 lg:hover:shadow-md dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07] dark:lg:bg-white/10 dark:lg:border-white/10"
+            aria-label={t("AI Assistant")}
           >
             <IoSparklesOutline className="text-[16px] sm:text-[18px] lg:text-[17px]" />
 
-            <span                   className="hidden xl:inline xl:ml-1.5 text-xs font-bold">
-              AI Assistant
+            <span className="hidden xl:inline xl:ml-1.5 text-xs font-bold">
+              {t("AI Assistant")}
             </span>
           </motion.button>
 
@@ -740,7 +788,7 @@ const Navbar = () => {
             type="button"
             onClick={openCart}
             className="cursor-pointer relative flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center rounded-full text-[#1E2B2B] transition-colors hover:bg-black/[0.08] dark:text-[var(--ph-text)] dark:hover:bg-white/[0.07]"
-            aria-label="Open cart"
+            aria-label={t("Open cart")}
           >
             <IoCartOutline className="text-[19px] sm:text-[21px]" />
 
@@ -767,7 +815,7 @@ const Navbar = () => {
                 type="button"
                 onClick={() => setIsAccountOpen((prev) => !prev)}
                 className="cursor-pointer flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E2B2B]/20 bg-[var(--ph-surface)] shadow-sm transition-all duration-200 hover:border-[#1E2B2B]/40 hover:shadow-md dark:border-white/15"
-                aria-label="Account menu"
+                aria-label={t("Account menu")}
                 aria-expanded={isAccountOpen}
               >
                 {user?.image || user?.profile_image ? (
@@ -798,7 +846,7 @@ const Navbar = () => {
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-primary-soft)] hover:text-[var(--ph-text)]"
                     >
                       <IoPersonOutline className="text-[18px]" />
-                      Profile
+                      {t("Profile")}
                     </Link>
 
                     <Link
@@ -807,7 +855,7 @@ const Navbar = () => {
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-primary-soft)] hover:text-[var(--ph-text)]"
                     >
                       <IoCartOutline className="text-[18px]" />
-                      My Orders
+                      {t("My Orders")}
                     </Link>
 
                     <button
@@ -819,7 +867,7 @@ const Navbar = () => {
                       className="cursor-pointer flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-coral)]/10 hover:text-[var(--ph-coral)]"
                     >
                       <IoLogOutOutline className="text-[18px]" />
-                      Logout
+                      {t("Logout")}
                     </button>
                   </motion.div>
                 )}
@@ -831,7 +879,7 @@ const Navbar = () => {
               onClick={handleLinkClick}
               className="block rounded-full bg-[#1E2B2B] px-2 py-1.5 sm:px-2.5 sm:py-2 md:px-3.5 text-[11px] sm:text-xs md:text-sm font-bold text-[var(--ph-primary)] transition-transform hover:scale-[1.03] dark:bg-[var(--ph-primary)] dark:text-[#1E2B2B]"
             >
-              Login
+              {t("Login")}
             </Link>
           )}
         </div>
@@ -858,14 +906,14 @@ const Navbar = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for toys, brands, gifts..."
-                  aria-label="Search for toys, brands, gifts"
+                  placeholder={t("Search for toys, brands, gifts...")}
+                  aria-label={t("Search for toys, brands, gifts")}
                   className="w-full rounded-full border border-black/10 bg-[var(--ph-surface)] px-5 py-3 pr-12 text-sm font-semibold text-[var(--ph-text)] outline-none placeholder:text-[var(--ph-text-faint)]"
                 />
 
                 <button
                   type="submit"
-                  aria-label="Submit search"
+                  aria-label={t("Submit search")}
                   className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#1E2B2B] text-[var(--ph-primary)] transition-transform hover:scale-105"
                 >
                   <IoSearchOutline className="text-xl" />
@@ -878,7 +926,7 @@ const Navbar = () => {
                   >
                     {suggestionsLoading ? (
                       <li className="px-4 py-3 text-xs font-medium text-[var(--ph-text-faint)]">
-                        Searching...
+                        {t("Searching...")}
                       </li>
                     ) : (
                       suggestions.map((suggestion) => (

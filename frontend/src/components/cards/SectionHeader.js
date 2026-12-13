@@ -1,8 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 const SectionHeader = ({ subtitle, title }) => {
+    const { t } = useLanguage();
+
     return (
         <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -25,7 +28,7 @@ const SectionHeader = ({ subtitle, title }) => {
                     "
                     style={{ fontFamily: "var(--font-body)" }}
                 >
-                    {subtitle}
+                    {t(subtitle)}
                 </p>
             )}
 
@@ -41,7 +44,7 @@ const SectionHeader = ({ subtitle, title }) => {
                 "
                 style={{ fontFamily: "var(--font-display)" }}
             >
-                {title}
+                {t(title)}
             </h2>
         </motion.div>
     );

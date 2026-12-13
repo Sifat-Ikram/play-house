@@ -1,4 +1,5 @@
 const env = require("../config/env");
+const logger = require("../utils/logger");
 
 const errorMiddleware = (err, req, res, next) => {
   if (res.headersSent) return next(err);
@@ -10,16 +11,11 @@ const errorMiddleware = (err, req, res, next) => {
   const isServerError = statusCode >= 500;
 
   if (isServerError) {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        request_id: req.id,
-        method: req.method,
-        path: req.originalUrl,
-        message: err.message,
-        stack: err.stack,
-      }),
-    );
+    logger.error(err.message, err, {
+      request_id: req.id,
+      method: req.method,
+      path: req.originalUrl,
+    });
   }
 
   // Never expose internal failure details (SQL, stack traces, provider

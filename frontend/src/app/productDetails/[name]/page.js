@@ -1,4 +1,5 @@
 import ProductDetailsContent from "@/components/pages/productDetails/ProductDetailsContent";
+import ProductQuestions from "@/components/pages/productDetails/ProductQuestions";
 
 const SITE_URL = "https://play-house-phi.vercel.app";
 
@@ -194,6 +195,7 @@ export default async function ProductDetailsPage({ params }) {
         reviews={reviews}
         similarProducts={similarProducts}
       />
+      {product?.id && <ProductQuestions productId={product.id} />}
     </main>
   );
 }

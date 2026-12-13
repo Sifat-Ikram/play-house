@@ -36,6 +36,8 @@ Log in with the demo account below. Staff roles are redirected straight to the *
 - **Search autocomplete** with debounced suggestions
 - **Product details** with colour variants, image gallery (thumbnails, hover zoom, lightbox), stock status, specifications and delivery info
 - **Reviews & replies**: star rating summary, review submission (login required), open replies, "Load More Reviews"
+- **Wishlist and product comparison**: a heart on every product card, a `/wishlist` page, and a side-by-side `/compare` table for up to four products. Both are saved in the browser.
+- **English / Bangla toggle** in the navbar. The choice is saved in the browser and switches the interface font to a Bengali face.
 - **Wholesale pricing module**: bulk deals surfaced through the product listing
 - **Welcome modal** for first-time guests explaining the project, tech stack and GitHub links
 - **Playful micro-interactions**: Framer Motion animations, confetti on add-to-cart, floating cart bar, custom cursor
@@ -50,6 +52,7 @@ Log in with the demo account below. Staff roles are redirected straight to the *
 - **Return requests**: logged-in users can request a return within **7 days of delivery**, with a reason and note; admins approve from the dashboard
 - **Printable invoice** page (Print / Save as PDF) with no paid service needed
 - **My Orders & Order Detail** pages
+- **Customer self-cancel**: a signed-in customer can cancel their own order while it is still pending and unpaid. The stock goes back at once; a paid or confirmed order must go through the shop.
 - Payment: Cash on Delivery, bKash/Nagad manual transfer with admin verification, card via SSLCommerz (real sandbox when keys are set, local mock gateway otherwise)
 - **Order-first payment lifecycle**: the order is created first and holds its stock, then the customer pays. A card order waits 30 minutes, a bKash/Nagad order waits 24 hours. After the deadline the order is cancelled and the stock goes back.
 - **Payment retry from the tracking page**: an unpaid card order shows a "Pay with card" button, so a closed tab does not strand the order
@@ -184,9 +187,11 @@ backend/ (Express REST API)
 
 ## 🗄 Database Overview
 
-Core tables: `products`, `inventory`, `inventory_images`, `brands`, `categories`, `colors`, `materials`, `combos`, `combo_items`, `reviews`, `review_replies`, `users`, `refresh_tokens`, `cart_items`, `orders`, `order_items`.
+Core tables: `products`, `inventory`, `inventory_images`, `brands`, `categories`, `colors`, `materials`, `reviews`, `review_replies`, `users`, `refresh_tokens`, `cart_items`, `orders`, `order_items`.
 
-Added with the latest features: `user_addresses`, `password_resets`, `order_status_history`, `return_requests`, `rate_limits`, `delivery_zones`, `payment_transactions`, `payment_refunds`, `otp_codes`, `notifications`, `stock_subscriptions`, `schema_migrations`.
+Added with the latest features: `user_addresses`, `password_resets`, `order_status_history`, `return_requests`, `rate_limits`, `delivery_zones`, `payment_transactions`, `payment_refunds`, `otp_codes`, `notifications`, `stock_subscriptions`, `store_settings`, `coupons`, `support_tickets`, `product_questions`, `schema_migrations`.
+
+Migration `008_platform_features.sql` adds store settings, coupons, gift wrapping on orders, support tickets, product questions and review images.
 
 `orders` also holds the payment deadline (`payment_due_at`), the payment status, VAT and the courier fields. Migrations live in `backend/db/migrations` and run with `npm run migrate`.
 

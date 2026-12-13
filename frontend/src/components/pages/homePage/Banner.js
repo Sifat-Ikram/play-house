@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import animationData from "@/assets/Toyhouse Landing lottie final.json";
 import Link from "next/link";
+import { useLanguage } from "@/provider/LanguageProvider";
 
 // The Lottie player is heavy, so it loads in its own chunk after first paint.
 const Lottie = dynamic(
@@ -18,6 +19,8 @@ const line1 = splitToLetters("Welcome to");
 const line2 = splitToLetters("Play House!");
 
 const Banner = () => {
+    const { t } = useLanguage();
+
     return (
         <section className="relative isolate w-full overflow-hidden transition-colors duration-300">
             {/* Soft premium background atmosphere */}
@@ -99,7 +102,7 @@ const Banner = () => {
                     >
                         <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--ph-accent-dark)" }} />
                         <span className="eyebrow" style={{ fontSize: "0.62rem" }}>
-                            A little world of wonder
+                            {t("A little world of wonder")}
                         </span>
                     </motion.div>
 
@@ -162,7 +165,7 @@ const Banner = () => {
                             transition={{ duration: 0.55, delay: 1.1, ease: "easeOut" }}
                             className="body-lg mx-auto mt-4 max-w-[520px] font-semibold sm:mx-0"
                         >
-                            Let's bring joy to every little heart!
+                            {t("Let's bring joy to every little heart!")}
                         </motion.p>
 
                         {/* Small supporting line */}
@@ -173,7 +176,7 @@ const Banner = () => {
                             className="body-sm mt-2 font-medium tracking-wide"
                             style={{ color: "var(--ph-text-faint)" }}
                         >
-                            Discover toys made for little adventures ✨
+                            {t("Discover toys made for little adventures ✨")}
                         </motion.p>
                     </div>
 
@@ -200,7 +203,7 @@ const Banner = () => {
                 shadow-[0_12px_28px_-8px_rgba(15,82,87,0.45)]
               "
                         >
-                            <span>Shop Now</span>
+                            <span>{t("Shop Now")}</span>
                         </Link>
                     </motion.div>
                 </div>

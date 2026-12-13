@@ -19,6 +19,10 @@ import {
   FiLogOut,
   FiMenu,
   FiX,
+  FiSettings,
+  FiLifeBuoy,
+  FiTrendingUp,
+  FiMail,
 } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
 import { ADMIN_ROLES } from "./roles";
@@ -56,6 +60,25 @@ const NAV = [
     adminOnly: true,
   },
   { href: "/admin/carts", label: "Carts", icon: FiShoppingCart },
+  {
+    href: "/admin/settings",
+    label: "Store Settings",
+    icon: FiSettings,
+    adminOnly: true,
+  },
+  { href: "/admin/support", label: "Support", icon: FiLifeBuoy },
+  {
+    href: "/admin/email-templates",
+    label: "Email Templates",
+    icon: FiMail,
+    adminOnly: true,
+  },
+  {
+    href: "/admin/reports",
+    label: "Reports",
+    icon: FiTrendingUp,
+    adminOnly: true,
+  },
 ];
 
 const AdminShell = ({ children }) => {

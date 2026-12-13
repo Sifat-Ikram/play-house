@@ -17,6 +17,7 @@ router.post(
 );
 router.get("/mine", requireAuth, orderController.getMyOrders);
 router.post("/:id/reorder", requireAuth, orderController.reorder);
+router.post("/:id/cancel", requireAuth, orderController.cancelMyOrder);
 
 router.post(
   "/track",
