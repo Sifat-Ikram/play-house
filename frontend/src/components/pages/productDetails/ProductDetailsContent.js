@@ -8,6 +8,9 @@ import ProductDetailsTabs from "./ProductDetailsTabs";
 import ProductReviews from "./ProductReviews";
 import SimilarProducts from "./SimilarProducts";
 import ProductImageGallery from "./ProductImageGallery";
+import ProductBenefits from "./ProductBenefits";
+import RecentlyViewed from "./RecentlyViewed";
+import ProductRecommendations from "./ProductRecommendations";
 import { useLanguage } from "@/provider/LanguageProvider";
 
 const ProductDetailsContent = ({
@@ -86,6 +89,9 @@ const ProductDetailsContent = ({
         <ProductDetailsTabs product={product} sku={selectedInventory?.sku} />
       </div>
 
+      {/* Learning and safety facts */}
+      <ProductBenefits product={product} />
+
       {/* Reviews */}
       <div className="mt-6 sm:mt-8">
         <ProductReviews productId={product.id} reviews={reviews} />
@@ -100,6 +106,9 @@ const ProductDetailsContent = ({
           />
         </div>
       )}
+
+      <ProductRecommendations productId={product.id} />
+      <RecentlyViewed productId={product.id} />
     </div>
   );
 };

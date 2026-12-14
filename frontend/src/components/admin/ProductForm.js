@@ -45,6 +45,8 @@ const emptyForm = {
   materials: [],
   summary: "",
   description: "",
+  learning_benefits: "",
+  safety_info: "",
   in_the_box: "",
   return_and_refund_policy: "",
 };
@@ -106,6 +108,8 @@ export default function ProductForm({ initial, onSubmit, submitLabel }) {
       materials: form.materials,
       summary: str(form.summary),
       description: str(form.description),
+      learning_benefits: str(form.learning_benefits),
+      safety_info: str(form.safety_info),
       in_the_box: str(form.in_the_box),
       return_and_refund_policy: str(form.return_and_refund_policy),
     };
@@ -260,6 +264,15 @@ export default function ProductForm({ initial, onSubmit, submitLabel }) {
           {/* Right column */}
           <div className="space-y-4">
             <Field label="Summary">{textarea("summary", 2)}</Field>
+            <Field
+              label="Learning benefits"
+              hint="What the child learns: motor skills, counting, imagination..."
+            >
+              {textarea("learning_benefits", 3)}
+            </Field>
+            <Field label="Safety information" hint="Small parts warning, age limits, material notes.">
+              {textarea("safety_info", 3)}
+            </Field>
             <Field label="In the box">{textarea("in_the_box", 2)}</Field>
             <Field label="Return & refund policy">
               {textarea("return_and_refund_policy", 2)}

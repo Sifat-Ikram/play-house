@@ -3,6 +3,8 @@ const env = require("../config/env");
 const { paymentWindowMinutes } = require("../constants/payment");
 const { resolveZone } = require("./deliveryZone.model");
 const platform = require("./platform.model");
+const promotionModel = require("./promotion.model");
+const loyalty = require("./loyalty.model");
 
 const round2 = (value) =>
   Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -115,7 +117,6 @@ const createOrder = async (data, { userId = null } = {}) => {
     const coupon = data.coupon_code
       ? await platform.applyCoupon(client, data.coupon_code, subtotal)
       : null;
-    const discountAmount = coupon ? coupon.discount : 0;
 
     // Settings are optional until migration 008 runs; VAT then falls back to
     // the environment value.
@@ -125,6 +126,50 @@ const createOrder = async (data, { userId = null } = {}) => {
     } catch (error) {
       if (error.code !== "42P01") throw error;
     }
+
+    // Phase 4: business rules are checked here, on the server, so the browser
+    // cannot skip them.
+    const paymentMethod = data.payment_method ?? "cod";
+    const minOrder = Number(storeSettings?.min_order_amount || 0);
+    if (minOrder > 0 && subtotal < minOrder) {
+      const error = new Error(`Orders must be at least ${minOrder}`);
+      error.statusCode = 400;
+      throw error;
+    }
+    const maxQuantity = Number(storeSettings?.max_item_quantity || 0);
+    if (maxQuantity > 0) {
+      for (const item of cartItems) {
+        if (item.quantity > maxQuantity) {
+          const error = new Error(
+            `You can buy up to ${maxQuantity} of ${item.product_name} in one order`,
+          );
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+    }
+    if (paymentMethod === "cod" && storeSettings?.cod_enabled === false) {
+      const error = new Error("Cash on delivery is turned off. Choose another payment method.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // The best active campaign applies automatically. Loyalty points can be
+    // spent in the same transaction; both are capped by the subtotal.
+    const promotion = await promotionModel.bestPromotion(client, subtotal, userId);
+    const loyaltyUsed =
+      userId && Number(data.loyalty_points) > 0
+        ? await loyalty.redeem(client, userId, data.loyalty_points, subtotal)
+        : { points: 0, discount: 0 };
+
+    const discountAmount = round2(
+      Math.min(
+        subtotal,
+        (coupon ? coupon.discount : 0) +
+          (promotion ? promotion.discount : 0) +
+          loyaltyUsed.discount,
+      ),
+    );
     const vatRate =
       storeSettings?.vat_rate === null || storeSettings?.vat_rate === undefined
         ? env.vatRate
@@ -140,7 +185,6 @@ const createOrder = async (data, { userId = null } = {}) => {
 
     // The order is held as pending until the payment window closes. Card
     // buyers get a short window, mobile-wallet buyers get a longer one.
-    const paymentMethod = data.payment_method ?? "cod";
     const windowMinutes = paymentWindowMinutes(paymentMethod);
     const paymentDueAt = windowMinutes
       ? new Date(Date.now() + windowMinutes * 60 * 1000)
@@ -152,9 +196,10 @@ const createOrder = async (data, { userId = null } = {}) => {
         shipping_address, city, delivery_option, payment_method,
         subtotal, shipping_cost, vat_rate, vat_amount, total,
         coupon_code, discount_amount, gift_wrap, gift_message, gift_wrap_fee,
+        promotion_name, promotion_discount, loyalty_points_used, loyalty_discount,
         status, payment_status, payment_due_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, 'pending', 'unpaid', $20)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, 'pending', 'unpaid', $24)
       RETURNING *;`,
       [
         userId,
@@ -176,6 +221,10 @@ const createOrder = async (data, { userId = null } = {}) => {
         giftWrap,
         giftWrap ? String(data.gift_message || "").slice(0, 500) : null,
         giftWrapFee,
+        promotion ? promotion.name : null,
+        promotion ? promotion.discount : 0,
+        loyaltyUsed.points,
+        loyaltyUsed.discount,
         paymentDueAt,
       ],
     );

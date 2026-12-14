@@ -36,7 +36,7 @@ Log in with the demo account below. Staff roles are redirected straight to the *
 - **Search autocomplete** with debounced suggestions
 - **Product details** with colour variants, image gallery (thumbnails, hover zoom, lightbox), stock status, specifications and delivery info
 - **Reviews & replies**: star rating summary, review submission (login required), open replies, "Load More Reviews"
-- **Wishlist and product comparison**: a heart on every product card, a `/wishlist` page, and a side-by-side `/compare` table for up to four products. Both are saved in the browser.
+- **Wishlist and product comparison**: a heart on every product card, a `/wishlist` page, and a side-by-side `/compare` table for up to four products. For logged-in customers both are saved on the server and follow them to any device; guests keep them in the browser.
 - **English / Bangla toggle** in the navbar. The choice is saved in the browser and switches the interface font to a Bengali face.
 - **Wholesale pricing module**: bulk deals surfaced through the product listing
 - **Welcome modal** for first-time guests explaining the project, tech stack and GitHub links
@@ -160,12 +160,12 @@ This store is built in four phases. Each phase is checked before the next one st
 - Customer purchase history in the admin panel.
 - Per-person staff permissions, checked on the backend.
 
-### Phase 2: Toy Shopping Experience and Customer Engagement: ⏳ Planned
+### Phase 2: Toy Shopping Experience and Customer Engagement: ✅ Done
 
-- Wishlist saved to the customer account (today it stays in the browser).
+- Wishlist saved to the customer account when logged in (browser-only for guests).
 - Recently viewed toys.
 - Review images with admin moderation (image fields already exist).
-- Product comparison table (browser-only today).
+- Product comparison table, saved to the account when logged in.
 - Smart gift finder by age, interest, occasion and budget.
 - Gift registry with share links and purchased-item tracking.
 - Toy learning benefits and safety fields on the product page.
@@ -176,7 +176,7 @@ This store is built in four phases. Each phase is checked before the next one st
 - Curated toy collections and age/occasion landing pages.
 - Toy bundle builder.
 
-### Phase 3: Business Operations and Admin Management: ⏳ Planned
+### Phase 3: Business Operations and Admin Management: ✅ Done
 
 - Supplier profiles and purchase orders with partial deliveries.
 - Barcode and SKU management, with barcode lookup.
@@ -186,7 +186,7 @@ This store is built in four phases. Each phase is checked before the next one st
 - Inventory alerts with configurable thresholds and reorder suggestions.
 - Complete financial reporting: revenue, cost, discounts, refunds, shipping, expenses, gross and net profit.
 
-### Phase 4: Commercialization and Ownership Handover: ⏳ Planned
+### Phase 4: Commercialization and Ownership Handover: ✅ Done
 
 - Full store configuration, including logo, currency, policies and tax.
 - Every provider key configurable, so the buyer can use their own accounts.
@@ -197,7 +197,7 @@ This store is built in four phases. Each phase is checked before the next one st
 - Configurable business rules, checked on the backend.
 - Full ownership handover package.
 
-> Phase 1 is complete and deployed. Phase 3 is next. Phase 2 and Phase 4 follow.
+> All four phases are complete. Phase 1 is deployed. To enable Phases 2, 3 and 4 on the live database, run `cd backend && npm run migrate` once (migrations 012 and 013), then redeploy.
 
 ---
 

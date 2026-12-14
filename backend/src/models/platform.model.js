@@ -29,6 +29,11 @@ const updateSettings = async (data) => {
        currency = $5, support_email = $6, support_phone = $7, address = $8,
        facebook_url = $9, instagram_url = $10, whatsapp_url = $11,
        vat_rate = $12, gift_wrap_fee = $13, low_stock_threshold = $14,
+       return_policy = $15, shipping_policy = $16, privacy_policy = $17,
+       terms_policy = $18, cod_enabled = $19, min_order_amount = $20,
+       max_item_quantity = $21, return_window_days = $22,
+       loyalty_points_per_100 = $23, referral_reward_points = $24,
+       abandoned_cart_hours = $25,
        updated_at = NOW()
      WHERE id = 1
      RETURNING *;`,
@@ -54,6 +59,17 @@ const updateSettings = async (data) => {
         if (value === null || value === "" || !Number.isFinite(number)) return 5;
         return Math.max(0, Math.floor(number));
       })(),
+      pick("return_policy"),
+      pick("shipping_policy"),
+      pick("privacy_policy"),
+      pick("terms_policy"),
+      pick("cod_enabled") !== false,
+      Math.max(0, Number(pick("min_order_amount") || 0)),
+      Math.max(1, Math.trunc(Number(pick("max_item_quantity") || 10))),
+      Math.max(1, Math.trunc(Number(pick("return_window_days") || 7))),
+      Math.max(0, Number(pick("loyalty_points_per_100") || 1)),
+      Math.max(0, Math.trunc(Number(pick("referral_reward_points") || 50))),
+      Math.max(1, Math.trunc(Number(pick("abandoned_cart_hours") || 24))),
     ],
   );
   return result.rows[0];
@@ -82,6 +98,14 @@ const publicSettings = async () => {
     whatsapp_url: s?.whatsapp_url || null,
     vat_rate: s?.vat_rate === null ? null : Number(s?.vat_rate ?? 0),
     gift_wrap_fee: Number(s?.gift_wrap_fee || 0),
+    return_policy: s?.return_policy || null,
+    shipping_policy: s?.shipping_policy || null,
+    privacy_policy: s?.privacy_policy || null,
+    terms_policy: s?.terms_policy || null,
+    cod_enabled: s?.cod_enabled !== false,
+    min_order_amount: Number(s?.min_order_amount || 0),
+    max_item_quantity: Number(s?.max_item_quantity || 10),
+    return_window_days: Number(s?.return_window_days || 7),
   };
 };
 

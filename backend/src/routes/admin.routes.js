@@ -23,6 +23,7 @@ const inventoryToolsController = require("../controllers/inventoryTools.controll
 const expenseController = require("../controllers/expense.controller");
 const crmController = require("../controllers/crm.controller");
 const financialController = require("../controllers/financial.controller");
+const engagementAdmin = require("../controllers/engagementAdmin.controller");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -308,5 +309,44 @@ router.put(
 // Phase 3: money report and the activity log.
 router.get("/reports/financial", allow("finance:read"), financialController.summary);
 router.get("/audit", allow("audit:read"), financialController.audit);
+
+// Phase 2: campaigns, collections, bundles, review moderation and recovery.
+router.get("/promotions", allow("marketing:write"), engagementAdmin.listPromotions);
+router.post("/promotions", allow("marketing:write"), engagementAdmin.createPromotion);
+router.put("/promotions/:id", allow("marketing:write"), engagementAdmin.updatePromotion);
+router.delete("/promotions/:id", requireAdmin, engagementAdmin.removePromotion);
+
+router.get("/collections", engagementAdmin.listCollections);
+router.post(
+  "/collections",
+  allow("catalog:write"),
+  engagementAdmin.createCollection,
+);
+router.put(
+  "/collections/:id",
+  allow("catalog:write"),
+  engagementAdmin.updateCollection,
+);
+router.delete("/collections/:id", requireAdmin, engagementAdmin.removeCollection);
+
+router.get("/bundles", engagementAdmin.listBundles);
+router.post("/bundles", allow("catalog:write"), engagementAdmin.createBundle);
+router.put("/bundles/:id", allow("catalog:write"), engagementAdmin.updateBundle);
+router.delete("/bundles/:id", requireAdmin, engagementAdmin.removeBundle);
+
+router.get("/reviews", allow("reviews:write"), engagementAdmin.listReviews);
+router.patch(
+  "/reviews/:id",
+  allow("reviews:write"),
+  engagementAdmin.moderateReview,
+);
+router.get("/registries", allow("crm:write"), engagementAdmin.listRegistries);
+router.get("/abandoned-carts", allow("orders:write"), engagementAdmin.abandonedCarts);
+router.post(
+  "/abandoned-carts/run",
+  allow("orders:write"),
+  engagementAdmin.runAbandonedCarts,
+);
+router.get("/providers", engagementAdmin.providerStatus);
 
 module.exports = router;

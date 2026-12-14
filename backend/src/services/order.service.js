@@ -70,6 +70,7 @@ const placeOrder = async (data, user = null) => {
       city: String(data.city).trim(),
       payment_method: paymentMethod,
       coupon_code: data.coupon_code ? String(data.coupon_code).trim() : null,
+      loyalty_points: Number(data.loyalty_points) || 0,
       gift_wrap: data.gift_wrap === true,
       gift_message: giftMessage,
     },

@@ -149,6 +149,24 @@ The admin **Awaiting payment** tab lists every order that still needs money, wit
 
 Frontend needs only `NEXT_PUBLIC_API_URL`.
 
+### Phase 2, 3 and 4 (migrations 012 and 013)
+
+Run once in `backend/`:
+
+```bash
+npm run migrate
+```
+
+This applies `012_phase3_business_ops.sql` and `013_phase2_experience.sql`. Safe to re-run: they only add tables, columns and indexes. **Do not run the seed.** Without these migrations the new admin pages (suppliers, purchase orders, barcodes, expenses, customers, finance, promotions, collections, bundles, reviews moderation, marketing) and new storefront pages (gift finder, bundles, collections, registry, rewards) will fail.
+
+**Phase 3 — admin:** `/admin/suppliers`, `/admin/purchase-orders` (partial deliveries add stock + movement), `/admin/barcodes` (SKU/UPC lookup, printable number label), `/admin/expenses`, `/admin/customers` (segments, notes, preferences), `/admin/inventory-alerts` (configurable threshold, reorder suggestions), `/admin/finance` (revenue, cost, discounts, refunds, shipping, expenses, gross/net profit; `buying_price` only here, never on the storefront), audit log (`logAudit`; skipped quietly if the table is missing).
+
+**Phase 2 — storefront:** wishlist / recently viewed / compare saved on the server for logged-in customers (browser for guests); `/gift-finder` (age, interest, occasion, budget); gift registry (`/registry`, `/registry/[slug]` share link, purchased count never exceeds quantity wanted); promotions (`/admin/promotions`) applied automatically at checkout on top of coupons — best active campaign wins, audience new/returning/everyone; loyalty + referrals (`/rewards`) — points earned once per delivered order, 1 point = BDT 1 discount, capped by subtotal; collections (`/collections`, `/age/[age]`, `/occasion/[occasion]`) and bundle builder (`/bundles`); abandoned-cart reminder email (template `abandoned_cart`, at most once a week per customer, run from `/admin/marketing`); product page shows learning benefits, safety info, recommendations and recently viewed; review photos with moderation (`/admin/reviews`, unpublished reviews hidden from the storefront).
+
+**Phase 4 — configuration:** `/admin/settings` holds policies (return, shipping, privacy, terms), `cod_enabled`, `min_order_amount`, `max_item_quantity`, `return_window_days`, loyalty rate, referral reward and abandoned-cart hours — all checked on the server (min order, max quantity per item, COD on/off). First-time setup at `/setup` creates the first admin only when no admin exists and setup is not finished, then locks (409). `/admin/marketing` shows provider status (set / not set — never the values).
+
+**New permissions:** `suppliers:write`, `purchase:write`, `expenses:write`, `crm:write`, `audit:read`, `finance:read`, `marketing:write`. Staff get them by default; narrow them per person in Admin → Users → View.
+
 ---
 
 ## 4. Deploy

@@ -18,6 +18,7 @@ const KNOWN_KEYS = [
   "order_refunded",
   "password_reset",
   "support_ticket",
+  "abandoned_cart",
 ];
 
 const TEMPLATE_INFO = {
@@ -35,6 +36,7 @@ const TEMPLATE_INFO = {
   order_refunded: "Refund completed",
   password_reset: "Password reset link",
   support_ticket: "Support ticket update",
+  abandoned_cart: "Abandoned cart reminder",
 };
 
 const escapeHtml = (value) =>
@@ -59,6 +61,9 @@ const PLACEHOLDERS = {
   ticket_subject: (v) => v.ticket?.subject || "",
   ticket_status: (v) => v.ticket?.status || "",
   ticket_reply: (v) => v.ticket?.admin_reply || "",
+  cart_value: (v) => v.cart_value || "",
+  item_count: (v) => v.item_count ?? "",
+  cart_link: (v) => v.cart_link || "",
 };
 
 // Sample values used by the admin preview. They never touch real data.
@@ -83,6 +88,9 @@ const SAMPLE_VARS = {
     status: "in_progress",
     admin_reply: "We checked with the courier. Your parcel arrives tomorrow.",
   },
+  cart_value: "BDT 2,450",
+  item_count: 2,
+  cart_link: "https://your-store.example/checkout",
 };
 
 const renderCustom = (template, subject, bodyHtml, vars) => {

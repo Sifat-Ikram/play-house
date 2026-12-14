@@ -27,6 +27,19 @@ const FIELDS = [
   ["vat_rate", "VAT % (empty = use environment)"],
   ["gift_wrap_fee", "Gift wrap fee (BDT)"],
   ["low_stock_threshold", "Low stock alert level (default 5)"],
+  ["min_order_amount", "Minimum order amount (BDT)"],
+  ["max_item_quantity", "Maximum quantity of one item per order"],
+  ["return_window_days", "Return window (days)"],
+  ["loyalty_points_per_100", "Loyalty points per BDT 100 spent"],
+  ["referral_reward_points", "Referral reward points"],
+  ["abandoned_cart_hours", "Abandoned cart wait (hours)"],
+];
+
+const POLICY_FIELDS = [
+  ["return_policy", "Return policy text"],
+  ["shipping_policy", "Shipping policy text"],
+  ["privacy_policy", "Privacy policy text"],
+  ["terms_policy", "Terms and conditions text"],
 ];
 
 const blankCoupon = {
@@ -161,6 +174,32 @@ export default function AdminSettingsPage() {
                   </Field>
                 ))}
               </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.cod_enabled !== false}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, cod_enabled: e.target.checked }))
+                  }
+                  style={{ accentColor: "#F5A623" }}
+                />
+                Cash on delivery is open
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {POLICY_FIELDS.map(([key, label]) => (
+                  <Field key={key} label={label}>
+                    <textarea
+                      rows={5}
+                      value={form[key] ?? ""}
+                      onChange={set(key)}
+                      className={inputClass}
+                      style={inputStyle}
+                    />
+                  </Field>
+                ))}
+              </div>
+
               <button
                 type="submit"
                 disabled={busy}

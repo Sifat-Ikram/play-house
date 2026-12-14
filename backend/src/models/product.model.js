@@ -16,11 +16,13 @@ const createProduct = async (data) => {
       return_and_refund_policy,
       materials,
       occasion,
-      interest
+      interest,
+      learning_benefits,
+      safety_info
     )
     VALUES (
       $1, $2, $3, $4, $5,
-      $6, $7, $8, $9, $10, $11, $12, $13, $14
+      $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
     )
     RETURNING *;
   `;
@@ -40,6 +42,8 @@ const createProduct = async (data) => {
     data.materials ?? [],
     data.occasion ?? null,
     data.interest ?? null,
+    data.learning_benefits ?? null,
+    data.safety_info ?? null,
   ];
 
   const result = await pool.query(query, values);

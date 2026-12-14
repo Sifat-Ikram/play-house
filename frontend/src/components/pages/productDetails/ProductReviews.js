@@ -158,6 +158,24 @@ const ReviewCard = ({ review, onSubmitReply }) => {
             {review.review_comment}
           </p>
 
+          {Array.isArray(review.images) && review.images.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {review.images.map((url, index) => (
+                <a
+                  key={url + index}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="relative h-16 w-16 overflow-hidden rounded-lg border"
+                  style={{ borderColor: "var(--ph-border)" }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="Review photo" className="h-full w-full object-cover" />
+                </a>
+              ))}
+            </div>
+          )}
+
           {replies.length > 0 && (
             <div
               className="mt-3 ml-2 sm:ml-3 space-y-3 border-l-2 pl-3 sm:pl-4"
@@ -220,6 +238,7 @@ const NewReviewForm = ({ productId, userName, onSubmitted }) => {
 
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [photo, setPhoto] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -250,6 +269,7 @@ const NewReviewForm = ({ productId, userName, onSubmitted }) => {
           body: JSON.stringify({
             review_rating: rating,
             review_comment: comment.trim(),
+            images: photo.trim() ? [photo.trim()] : [],
           }),
         },
       );
@@ -268,6 +288,7 @@ const NewReviewForm = ({ productId, userName, onSubmitted }) => {
       onSubmitted({ ...data.data, replies: [] });
       setRating(0);
       setComment("");
+      setPhoto("");
       toastSuccess("Thanks for your review! 🎉");
     } catch (err) {
       toastError(err.message);
@@ -309,6 +330,20 @@ const NewReviewForm = ({ productId, userName, onSubmitted }) => {
         disabled
         readOnly
         className="w-full rounded-full border px-4 py-2.5 text-sm outline-none mb-3 opacity-70 cursor-not-allowed"
+        style={{
+          borderColor: "var(--ph-border)",
+          backgroundColor: "var(--ph-bg)",
+          color: "var(--ph-text)",
+          fontFamily: "var(--font-body)",
+        }}
+      />
+
+      <input
+        type="url"
+        value={photo}
+        onChange={(e) => setPhoto(e.target.value)}
+        placeholder="Photo URL (optional)"
+        className="w-full rounded-full border px-4 py-2.5 text-sm outline-none mb-3"
         style={{
           borderColor: "var(--ph-border)",
           backgroundColor: "var(--ph-bg)",

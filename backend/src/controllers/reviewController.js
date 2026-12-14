@@ -37,6 +37,7 @@ const createReview = async (req, res) => {
       user_image_url: req.body.user_image_url ?? null,
       review_rating: req.body.review_rating,
       review_comment: req.body.review_comment,
+      images: Array.isArray(req.body.images) ? req.body.images : [],
     });
 
     return res.status(201).json({ success: true, data: review });

@@ -26,6 +26,8 @@ const storefrontRoutes = require("./routes/storefront.routes");
 const platformRoutes = require("./routes/platform.routes");
 const paymentRoutes = require("./routes/payment.routes");
 const otpRoutes = require("./routes/otp.routes");
+const shopRoutes = require("./routes/shop.routes");
+const setupRoutes = require("./routes/setup.routes");
 
 const notFoundMiddleware = require("./middleware/notFound.middleware");
 const errorMiddleware = require("./middleware/error.middleware");
@@ -147,6 +149,10 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/storefront", storefrontRoutes);
 
 app.use("/api/platform", platformRoutes);
+
+app.use("/api/shop", shopRoutes);
+
+app.use("/api/setup", setupRoutes);
 
 // 404
 app.use(notFoundMiddleware);

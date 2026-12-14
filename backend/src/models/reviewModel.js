@@ -29,7 +29,7 @@ const getReviewsByProductId = async (productId) => {
       ) AS replies
     FROM reviews r
     LEFT JOIN review_replies rep ON rep.review_id = r.review_id
-    WHERE r.product_id = $1
+    WHERE r.product_id = $1 AND r.is_published = true
     GROUP BY r.review_id
     ORDER BY r.created_at DESC;
   `;
@@ -48,8 +48,8 @@ const getReviewOwner = async (productId, reviewId) => {
 
 const createReview = async (productId, data) => {
   const query = `
-    INSERT INTO reviews (product_id, user_id, user_name, user_image_url, review_rating, review_comment)
-    VALUES ($1, $2, $3, $4, $5, $6)
+    INSERT INTO reviews (product_id, user_id, user_name, user_image_url, review_rating, review_comment, images)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
     RETURNING *;
   `;
   const values = [
@@ -59,6 +59,7 @@ const createReview = async (productId, data) => {
     data.user_image_url ?? null,
     data.review_rating,
     data.review_comment,
+    JSON.stringify(Array.isArray(data.images) ? data.images.slice(0, 4) : []),
   ];
   const result = await pool.query(query, values);
   return result.rows[0];

@@ -46,6 +46,7 @@ describe("server-side pricing", () => {
       .mockResolvedValueOnce({ rows: [item()] }) // cart items
       .mockResolvedValueOnce({ rows: [zone(), zone({ code: "OUTSIDE_DHAKA", cities: [], cost: "120.00", is_default: true })] })
       .mockResolvedValueOnce({ rows: [{ vat_rate: "5", gift_wrap_fee: 0 }] }) // store settings
+      .mockResolvedValueOnce({ rows: [] }) // active promotions
       .mockResolvedValueOnce({ rows: [{ id: 1 }] }) // order insert
       .mockResolvedValueOnce({}) // order items insert
       .mockResolvedValueOnce({ rowCount: 1 }) // stock update
@@ -72,6 +73,7 @@ describe("server-side pricing", () => {
       .mockResolvedValueOnce({ rows: [item({ city: "Nowhere" })] })
       .mockResolvedValueOnce({ rows: [zone()] })
       .mockResolvedValueOnce({ rows: [{ vat_rate: "5", gift_wrap_fee: 0 }] }) // store settings
+      .mockResolvedValueOnce({ rows: [] }) // active promotions
       .mockResolvedValueOnce({ rows: [{ id: 1 }] })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ rowCount: 1 })

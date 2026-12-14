@@ -30,6 +30,11 @@ import {
   FiAlertTriangle,
   FiDollarSign,
   FiPieChart,
+  FiPercent,
+  FiStar,
+  FiGift,
+  FiSend,
+  FiFolder,
 } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
 import { ADMIN_ROLES } from "./roles";
@@ -64,6 +69,11 @@ const NAV = [
   { href: "/admin/barcodes", label: "Barcodes", icon: FiHash },
   { href: "/admin/expenses", label: "Expenses", icon: FiDollarSign },
   { href: "/admin/finance", label: "Finance", icon: FiPieChart },
+  { href: "/admin/promotions", label: "Promotions", icon: FiPercent },
+  { href: "/admin/collections", label: "Collections", icon: FiFolder },
+  { href: "/admin/bundles", label: "Bundles", icon: FiGift },
+  { href: "/admin/reviews", label: "Reviews", icon: FiStar },
+  { href: "/admin/marketing", label: "Marketing", icon: FiSend },
   { href: "/admin/orders", label: "Orders", icon: FiShoppingBag },
   {
     href: "/admin/payments",

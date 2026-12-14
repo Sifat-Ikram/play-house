@@ -179,6 +179,14 @@ const updateOrderStatus = async (id, newStatus) => {
     );
 
     await client.query("COMMIT");
+
+    // A delivered order earns loyalty points once. Fire-and-forget.
+    if (newStatus === "delivered") {
+      require("./loyalty.model")
+        .awardForOrder(id)
+        .catch(() => {});
+    }
+
     return updated.rows[0];
   } catch (error) {
     await client.query("ROLLBACK");

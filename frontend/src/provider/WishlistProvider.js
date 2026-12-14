@@ -6,8 +6,10 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { useAuth } from "./AuthProvider";
 import { toastInfo } from "@/lib/swal";
 
 const WishlistContext = createContext(null);
@@ -15,6 +17,10 @@ const WishlistContext = createContext(null);
 const WISHLIST_KEY = "ph_wishlist";
 const COMPARE_KEY = "ph_compare";
 export const COMPARE_LIMIT = 4;
+
+const baseUrl =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://play-house-backend.vercel.app/api";
 
 const readList = (key) => {
   if (typeof window === "undefined") return [];
@@ -60,9 +66,11 @@ export const toShopItem = (product) => {
 };
 
 export const WishlistProvider = ({ children }) => {
+  const { authFetch, isLoggedIn, authLoading } = useAuth();
   const [wishlist, setWishlist] = useState([]);
   const [compare, setCompare] = useState([]);
   const [ready, setReady] = useState(false);
+  const syncedRef = useRef(false);
 
   useEffect(() => {
     setWishlist(readList(WISHLIST_KEY));
@@ -90,6 +98,61 @@ export const WishlistProvider = ({ children }) => {
     }
   }, [compare, ready]);
 
+  // On login the browser list is pushed to the account, then the account list
+  // becomes the source of truth. The same happens for the comparison list.
+  useEffect(() => {
+    if (!ready || authLoading) return;
+    if (!isLoggedIn) {
+      syncedRef.current = false;
+      return;
+    }
+    if (syncedRef.current) return;
+    syncedRef.current = true;
+
+    (async () => {
+      try {
+        const local = readList(WISHLIST_KEY);
+        await authFetch(`${baseUrl}/shop/wishlist/sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_ids: local.map((item) => item.id) }),
+        });
+        const res = await authFetch(`${baseUrl}/shop/wishlist`);
+        if (res.ok) {
+          const json = await res.json();
+          setWishlist((json.data || []).map(toShopItem).filter(Boolean));
+        }
+
+        const savedCompare = readList(COMPARE_KEY);
+        if (savedCompare.length > 0) {
+          await authFetch(`${baseUrl}/shop/compare`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ product_ids: savedCompare.map((item) => item.id) }),
+          });
+        }
+        const cRes = await authFetch(`${baseUrl}/shop/compare`);
+        if (cRes.ok) {
+          const json = await cRes.json();
+          const serverCompare = (json.data || []).map(toShopItem).filter(Boolean);
+          if (serverCompare.length > 0) setCompare(serverCompare);
+        }
+      } catch {
+        // The browser list still works when the network fails.
+      }
+    })();
+  }, [ready, authLoading, isLoggedIn, authFetch]);
+
+  // Keep the server comparison list in step with this browser.
+  useEffect(() => {
+    if (!ready || !isLoggedIn || !syncedRef.current) return;
+    authFetch(`${baseUrl}/shop/compare`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ product_ids: compare.map((item) => item.id) }),
+    }).catch(() => {});
+  }, [compare, ready, isLoggedIn, authFetch]);
+
   // A page can pass a raw product or an item already saved by this provider.
   const normalizeItem = (product) =>
     product?.href && product?.name ? product : toShopItem(product);
@@ -99,60 +162,96 @@ export const WishlistProvider = ({ children }) => {
     [wishlist],
   );
 
-  const toggleWishlist = useCallback((product) => {
-    const item = normalizeItem(product);
-    if (!item) return false;
+  const toggleWishlist = useCallback(
+    (product) => {
+      const item = normalizeItem(product);
+      if (!item) return false;
 
-    let added = false;
-    setWishlist((current) => {
-      const exists = current.some((saved) => saved.id === item.id);
-      if (exists) return current.filter((saved) => saved.id !== item.id);
-      added = true;
-      return [item, ...current];
-    });
-    return added;
-  }, []);
+      const exists = wishlist.some((saved) => saved.id === item.id);
+      setWishlist((current) =>
+        exists
+          ? current.filter((saved) => saved.id !== item.id)
+          : [item, ...current],
+      );
 
-  const removeWishlist = useCallback((id) => {
-    setWishlist((current) => current.filter((item) => item.id !== String(id)));
-  }, []);
+      if (isLoggedIn) {
+        if (exists) {
+          authFetch(`${baseUrl}/shop/wishlist/${item.id}`, {
+            method: "DELETE",
+          }).catch(() => {});
+        } else {
+          authFetch(`${baseUrl}/shop/wishlist`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ product_id: Number(item.id) }),
+          }).catch(() => {});
+        }
+      }
+      return !exists;
+    },
+    [wishlist, isLoggedIn, authFetch],
+  );
+
+  const removeWishlist = useCallback(
+    (id) => {
+      setWishlist((current) => current.filter((item) => item.id !== String(id)));
+      if (isLoggedIn) {
+        authFetch(`${baseUrl}/shop/wishlist/${id}`, { method: "DELETE" }).catch(
+          () => {},
+        );
+      }
+    },
+    [isLoggedIn, authFetch],
+  );
 
   const isComparing = useCallback(
     (id) => compare.some((item) => item.id === String(id)),
     [compare],
   );
 
-  const toggleCompare = useCallback((product) => {
-    const item = normalizeItem(product);
-    if (!item) return false;
+  const toggleCompare = useCallback(
+    (product) => {
+      const item = normalizeItem(product);
+      if (!item) return false;
 
-    let added = false;
-    let full = false;
+      let added = false;
+      let full = false;
 
-    setCompare((current) => {
-      const exists = current.some((saved) => saved.id === item.id);
-      if (exists) return current.filter((saved) => saved.id !== item.id);
-      if (current.length >= COMPARE_LIMIT) {
-        full = true;
-        return current;
+      setCompare((current) => {
+        const exists = current.some((saved) => saved.id === item.id);
+        if (exists) return current.filter((saved) => saved.id !== item.id);
+        if (current.length >= COMPARE_LIMIT) {
+          full = true;
+          return current;
+        }
+        added = true;
+        return [...current, item];
+      });
+
+      if (full) {
+        toastInfo(`You can compare up to ${COMPARE_LIMIT} products`);
+        return false;
       }
-      added = true;
-      return [...current, item];
-    });
-
-    if (full) {
-      toastInfo(`You can compare up to ${COMPARE_LIMIT} products`);
-      return false;
-    }
-    return added;
-  }, []);
+      return added;
+    },
+    [],
+  );
 
   const removeCompare = useCallback((id) => {
     setCompare((current) => current.filter((item) => item.id !== String(id)));
   }, []);
 
   const clearCompare = useCallback(() => setCompare([]), []);
-  const clearWishlist = useCallback(() => setWishlist([]), []);
+  const clearWishlist = useCallback(() => {
+    if (isLoggedIn) {
+      wishlist.forEach((item) => {
+        authFetch(`${baseUrl}/shop/wishlist/${item.id}`, {
+          method: "DELETE",
+        }).catch(() => {});
+      });
+    }
+    setWishlist([]);
+  }, [wishlist, isLoggedIn, authFetch]);
 
   const value = useMemo(
     () => ({
