@@ -104,6 +104,7 @@ Role-protected panel (`/admin`). Permissions are verified **server-side from the
 - **AI image search for inventory**: search product images on the web with SerpAPI, then upload the chosen ones to Cloudinary
 - **Smart stock handling**: cancelling, returning or refunding restores stock; re-activating deducts it again with a safety check
 - **Carts**: view all guest and user carts grouped by owner, update quantities or remove items
+- **Email templates**: edit the subject and body of 14 emails, preview each one with sample data, and fall back to the built-in text when a template is off
 - **Users**: list with role management (admin only)
 - **Image uploads** to ImageKit through a protected endpoint
 - Custom dropdowns (no native `<select>`) that open up or down depending on available space
@@ -140,6 +141,63 @@ Role-protected panel (`/admin`). Permissions are verified **server-side from the
 - `prefers-reduced-motion` support and WCAG AA text contrast on the brand palette
 
 > Handover notes, environment variables and the QA checklist are in [HANDOVER.md](./HANDOVER.md).
+
+---
+
+## 🗺 Roadmap: Four Phases
+
+This store is built in four phases. Each phase is checked before the next one starts.
+
+### Phase 1: Commercial Reliability and Production Readiness: ✅ Done
+
+- Database schema, numbered migrations, rollback files and seed data for a new install.
+- Backup and recovery guide (Neon restore points and `pg_dump`).
+- Overselling protection: one database transaction, row locks and a guarded stock update.
+- Payment checked on the server: gateway validation, idempotent callbacks, separate sandbox and live keys.
+- Automated tests: backend unit and API tests, permission tests, stock concurrency tests, and Playwright shopper tests.
+- Production error monitoring (Sentry), structured JSON logs and request ids.
+- Admin-managed email templates with variables, preview and built-in fallback text.
+- Customer purchase history in the admin panel.
+- Per-person staff permissions, checked on the backend.
+
+### Phase 2: Toy Shopping Experience and Customer Engagement: ⏳ Planned
+
+- Wishlist saved to the customer account (today it stays in the browser).
+- Recently viewed toys.
+- Review images with admin moderation (image fields already exist).
+- Product comparison table (browser-only today).
+- Smart gift finder by age, interest, occasion and budget.
+- Gift registry with share links and purchased-item tracking.
+- Toy learning benefits and safety fields on the product page.
+- Product recommendations: related, similar, frequently bought together.
+- Promotional campaigns on top of the existing coupons: dates, limits, eligibility.
+- Abandoned cart recovery emails.
+- Loyalty points and a referral program.
+- Curated toy collections and age/occasion landing pages.
+- Toy bundle builder.
+
+### Phase 3: Business Operations and Admin Management: ⏳ Planned
+
+- Supplier profiles and purchase orders with partial deliveries.
+- Barcode and SKU management, with barcode lookup.
+- Expense management with categories and reports.
+- Customer relationship tools: segments, repeat buyers, notes.
+- Admin activity audit log.
+- Inventory alerts with configurable thresholds and reorder suggestions.
+- Complete financial reporting: revenue, cost, discounts, refunds, shipping, expenses, gross and net profit.
+
+### Phase 4: Commercialization and Ownership Handover: ⏳ Planned
+
+- Full store configuration, including logo, currency, policies and tax.
+- Every provider key configurable, so the buyer can use their own accounts.
+- Complete environment variable reference.
+- Database setup for a new owner, without the current database.
+- First-time setup flow that locks after it runs.
+- Deployment, domain, HTTPS and background job documentation.
+- Configurable business rules, checked on the backend.
+- Full ownership handover package.
+
+> Phase 1 is complete and deployed. Phase 3 is next. Phase 2 and Phase 4 follow.
 
 ---
 

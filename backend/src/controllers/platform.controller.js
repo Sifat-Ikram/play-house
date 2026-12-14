@@ -1,4 +1,6 @@
 const model = require("../models/platform.model");
+const notification = require("../services/notification.service");
+const { logAudit } = require("../services/audit.service");
 
 const ok = (res, data, status = 200) =>
   res.status(status).json({ success: true, data });
@@ -81,7 +83,15 @@ const getSettings = async (req, res) => {
 
 const saveSettings = async (req, res) => {
   try {
-    ok(res, await model.updateSettings(req.body || {}));
+    const row = await model.updateSettings(req.body || {});
+    await logAudit({
+      req,
+      action: "settings.updated",
+      targetType: "store_settings",
+      targetId: 1,
+      after: req.body || {},
+    });
+    ok(res, row);
   } catch (e) {
     fail(res, e);
   }
@@ -139,6 +149,10 @@ const updateTicket = async (req, res) => {
       req.user.id,
     );
     if (!row) return res.status(404).json({ success: false, message: "Ticket not found" });
+
+    // Fire-and-forget: a mail failure never fails the admin action.
+    notification.notifySupportTicket(row);
+
     ok(res, row);
   } catch (e) {
     fail(res, e);

@@ -19,6 +19,12 @@ const PERMISSIONS = [
   ["customers:read", "See customer details"],
   ["reports:read", "See reports"],
   ["templates:write", "Edit email templates"],
+  ["suppliers:write", "Manage suppliers"],
+  ["purchase:write", "Manage purchase orders"],
+  ["expenses:write", "Manage expenses"],
+  ["crm:write", "Customer notes and segments"],
+  ["audit:read", "See the admin activity log"],
+  ["finance:read", "See financial reports"],
 ];
 
 export default function AdminUserProfilePage() {

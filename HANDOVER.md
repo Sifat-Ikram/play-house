@@ -292,7 +292,9 @@ Every API request is one JSON log line with the request id. Server errors also g
 
 ### Email templates in admin
 
-New table `email_templates` (migration 010). Admin → Email Templates. Edit the subject and body. Turn "Use my text" off to keep the built-in text. You must run the migration first (see section 8).
+New table `email_templates` (migration 010). Admin → Email Templates. Edit the subject and body of 14 emails, including the password reset email and support ticket updates. Press **Preview** to see the email with sample values before you save. Turn "Use my text" off to keep the built-in text. You must run the migration first (see section 8).
+
+When an admin replies to a support ticket or changes its status, the customer gets the support ticket email.
 
 ### Staff permissions per person
 
@@ -337,7 +339,7 @@ This applies `010_phase1_email_templates.sql`. It only adds one new table. It do
 5. Open the live site. Check:
    - There is no Bangla toggle button in the navbar.
    - All words are English.
-   - Admin → Email Templates opens. Turn one template on, save, then place a small test order and check the email.
+   - Admin → Email Templates opens. Turn one template on, press Preview, then save, place a small test order and check the email.
    - Admin → Users → View opens for one customer.
 6. Run the browser tests on your computer (see section 6A).
 

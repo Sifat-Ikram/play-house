@@ -35,14 +35,11 @@ const { isOriginAllowed } = require("./utils/corsOrigins");
 const { rateLimit } = require("./middleware/rateLimit.middleware");
 const healthController = require("./controllers/health.controller");
 const env = require("./config/env");
-const { sentryMiddleware, captureError } = require("./config/sentry");
+const { captureError } = require("./config/sentry");
 
 const app = express();
 
 app.disable("x-powered-by");
-
-// Sentry request tracking must come before routes.
-for (const mw of sentryMiddleware()) app.use(mw);
 
 app.use(requestLogger);
 

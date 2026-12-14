@@ -1,5 +1,6 @@
 const model = require("../models/adminOrder.model");
 const notifications = require("../services/notification.service");
+const { logAudit } = require("../services/audit.service");
 
 const fail = (res, error) =>
   res
@@ -60,6 +61,14 @@ const updateStatus = async (req, res) => {
         .json({ success: false, message: "Order not found" });
 
     notifications.notifyOrderStatus(updated);
+
+    await logAudit({
+      req,
+      action: "order.status_changed",
+      targetType: "order",
+      targetId: updated.id,
+      after: { status: updated.status },
+    });
 
     return res.status(200).json({ success: true, data: updated });
   } catch (error) {

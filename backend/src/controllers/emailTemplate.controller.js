@@ -24,4 +24,13 @@ const save = async (req, res) => {
   }
 };
 
-module.exports = { list, save };
+const preview = async (req, res) => {
+  try {
+    const { key, subject, body_html } = req.body || {};
+    ok(res, service.previewTemplate(key, { subject, body_html }));
+  } catch (e) {
+    fail(res, e);
+  }
+};
+
+module.exports = { list, save, preview };

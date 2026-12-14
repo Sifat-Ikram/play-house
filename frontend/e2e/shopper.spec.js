@@ -50,5 +50,5 @@ test("cart opens from the navbar", async ({ page }) => {
 
 test("login page opens", async ({ page }) => {
   await page.goto("/logIn");
-  await expect(page.getByRole("button", { name: /login/i }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /log in/i }).first()).toBeVisible();
 });

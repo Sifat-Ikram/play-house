@@ -34,10 +34,8 @@ const captureMessage = (message, level = "warning") => {
   }
 };
 
-// Express 5 middleware. Setup, request handler, and error handler.
-const sentryMiddleware = () => {
-  if (!enabled) return [];
-  return [Sentry.setupExpressErrorHandler()];
-};
+// We capture 5xx errors ourselves in app.js with captureError(). Do not call
+// Sentry.setupExpressErrorHandler() here: it needs the app instance and it
+// would replace the JSON error response with its own.
 
-module.exports = { Sentry, enabled, captureError, captureMessage, sentryMiddleware };
+module.exports = { Sentry, enabled, captureError, captureMessage };

@@ -17,6 +17,12 @@ const { roleSchema, deliveryZoneSchema } = require("../utils/validators");
 const analyticsController = require("../controllers/adminAnalytics.controller");
 const platformController = require("../controllers/platform.controller");
 const emailTemplateController = require("../controllers/emailTemplate.controller");
+const supplierController = require("../controllers/supplier.controller");
+const purchaseOrderController = require("../controllers/purchaseOrder.controller");
+const inventoryToolsController = require("../controllers/inventoryTools.controller");
+const expenseController = require("../controllers/expense.controller");
+const crmController = require("../controllers/crm.controller");
+const financialController = require("../controllers/financial.controller");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -190,6 +196,11 @@ router.get("/reports/export/:type", platformController.exportCsv);
 
 // Email templates: admin edits the words. Built-in text stays as fallback.
 router.get("/email-templates", allow("templates:write"), emailTemplateController.list);
+router.post(
+  "/email-templates/preview",
+  allow("templates:write"),
+  emailTemplateController.preview,
+);
 router.put(
   "/email-templates/:key",
   allow("templates:write"),
@@ -206,5 +217,96 @@ router.post(
   upload.single("file"),
   uploadImage,
 );
+
+// Phase 3: suppliers and purchase orders.
+router.get("/suppliers", supplierController.list);
+router.get("/suppliers/:id", supplierController.get);
+router.post("/suppliers", allow("suppliers:write"), supplierController.create);
+router.put(
+  "/suppliers/:id",
+  allow("suppliers:write"),
+  supplierController.update,
+);
+router.delete("/suppliers/:id", requireAdmin, supplierController.remove);
+router.post(
+  "/suppliers/:id/products",
+  allow("suppliers:write"),
+  supplierController.linkProduct,
+);
+router.delete(
+  "/suppliers/:id/products/:productId",
+  allow("suppliers:write"),
+  supplierController.unlinkProduct,
+);
+
+router.get("/purchase-orders", purchaseOrderController.list);
+router.get("/purchase-orders/:id", purchaseOrderController.get);
+router.post(
+  "/purchase-orders",
+  allow("purchase:write"),
+  purchaseOrderController.create,
+);
+router.post(
+  "/purchase-orders/:id/receive",
+  allow("purchase:write"),
+  purchaseOrderController.receive,
+);
+router.post(
+  "/purchase-orders/:id/cancel",
+  allow("purchase:write"),
+  purchaseOrderController.cancel,
+);
+
+// Phase 3: barcode lookup, stock alerts and manual stock changes.
+router.get("/inventory/lookup", inventoryToolsController.lookup);
+router.get("/inventory-alerts", inventoryToolsController.alerts);
+router.get("/inventory/:id/movements", inventoryToolsController.movements);
+router.patch(
+  "/inventory/:id/barcode",
+  allow("inventory:write"),
+  inventoryToolsController.setBarcode,
+);
+router.post(
+  "/inventory/:id/adjust",
+  allow("inventory:write"),
+  inventoryToolsController.adjust,
+);
+
+// Phase 3: expenses.
+router.get("/expense-categories", expenseController.categories);
+router.post(
+  "/expense-categories",
+  allow("expenses:write"),
+  expenseController.createCategory,
+);
+router.delete(
+  "/expense-categories/:id",
+  allow("expenses:write"),
+  expenseController.removeCategory,
+);
+router.get("/expenses", expenseController.list);
+router.post("/expenses", allow("expenses:write"), expenseController.create);
+router.put("/expenses/:id", allow("expenses:write"), expenseController.update);
+router.delete("/expenses/:id", requireAdmin, expenseController.remove);
+
+// Phase 3: customer relationship data.
+router.get("/customers", allow("customers:read"), crmController.list);
+router.get("/customers/segments", allow("customers:read"), crmController.segments);
+router.get("/customers/:id", allow("customers:read"), crmController.get);
+router.post(
+  "/customers/:id/notes",
+  allow("crm:write"),
+  crmController.addNote,
+);
+router.delete("/customer-notes/:id", requireAdmin, crmController.removeNote);
+router.put(
+  "/customers/:id/preferences",
+  allow("crm:write"),
+  crmController.savePreferences,
+);
+
+// Phase 3: money report and the activity log.
+router.get("/reports/financial", allow("finance:read"), financialController.summary);
+router.get("/audit", allow("audit:read"), financialController.audit);
 
 module.exports = router;

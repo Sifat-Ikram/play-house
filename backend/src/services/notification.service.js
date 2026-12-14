@@ -404,10 +404,44 @@ const notifyRefund = (order, refund) => {
   });
 };
 
+// Support ticket status change or reply. Sent to the email on the ticket.
+const notifySupportTicket = (ticket) => {
+  if (!ticket?.email) return;
+
+  const statusText = String(ticket.status || "open").replace("_", " ");
+
+  dispatch({
+    orderId: null,
+    channel: "email",
+    recipient: ticket.email,
+    template: "support_ticket",
+    run: async () => {
+      await sendTemplatedEmail(
+        "support_ticket",
+        `Your Play House request #${ticket.id} is ${statusText}`,
+        shell(
+          `Support request #${ticket.id}`,
+          `<p>Hi ${ticket.name || "there"},</p>
+           <p>Your request <b>${ticket.subject}</b> is now <b>${statusText}</b>.</p>
+           ${
+             ticket.admin_reply
+               ? `<p>Our reply:</p><p style="background:#FFF3D6;padding:12px 14px;border-radius:12px">${ticket.admin_reply}</p>`
+               : ""
+           }
+           <p style="color:#6B7A7A">Reply to this email if you need more help.</p>`,
+        ),
+        { ticket, name: ticket.name },
+        ticket.email,
+      );
+    },
+  });
+};
+
 module.exports = {
   sendEmail,
   sendSms,
   isSmsConfigured,
+  notifySupportTicket,
   notifyOrderPlaced,
   notifyPaymentSubmitted,
   notifyPaymentVerified,

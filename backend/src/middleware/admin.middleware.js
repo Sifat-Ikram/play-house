@@ -10,6 +10,8 @@ const PERMISSIONS = {
     "orders:write",
     "carts:write",
     "reviews:write",
+    "suppliers:write",
+    "purchase:write",
   ],
   viewer: ["read"],
 };
@@ -27,6 +29,12 @@ const ALL_PERMISSIONS = [
   "customers:read",
   "reports:read",
   "templates:write",
+  "suppliers:write",
+  "purchase:write",
+  "expenses:write",
+  "crm:write",
+  "audit:read",
+  "finance:read",
 ];
 
 const parsePermissions = (value) => {

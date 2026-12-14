@@ -28,7 +28,8 @@ const updateSettings = async (data) => {
        store_name = $1, tagline = $2, logo_url = $3, favicon_url = $4,
        currency = $5, support_email = $6, support_phone = $7, address = $8,
        facebook_url = $9, instagram_url = $10, whatsapp_url = $11,
-       vat_rate = $12, gift_wrap_fee = $13, updated_at = NOW()
+       vat_rate = $12, gift_wrap_fee = $13, low_stock_threshold = $14,
+       updated_at = NOW()
      WHERE id = 1
      RETURNING *;`,
     [
@@ -47,6 +48,12 @@ const updateSettings = async (data) => {
         ? null
         : Number(pick("vat_rate")),
       Number(pick("gift_wrap_fee") || 0),
+      (() => {
+        const value = pick("low_stock_threshold");
+        const number = Number(value);
+        if (value === null || value === "" || !Number.isFinite(number)) return 5;
+        return Math.max(0, Math.floor(number));
+      })(),
     ],
   );
   return result.rows[0];

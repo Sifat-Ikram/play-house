@@ -16,6 +16,8 @@ const KNOWN_KEYS = [
   "order_return_requested",
   "order_returned",
   "order_refunded",
+  "password_reset",
+  "support_ticket",
 ];
 
 const TEMPLATE_INFO = {
@@ -31,6 +33,8 @@ const TEMPLATE_INFO = {
   order_return_requested: "Return requested",
   order_returned: "Return completed",
   order_refunded: "Refund completed",
+  password_reset: "Password reset link",
+  support_ticket: "Support ticket update",
 };
 
 const escapeHtml = (value) =>
@@ -42,15 +46,43 @@ const escapeHtml = (value) =>
 
 const PLACEHOLDERS = {
   order_id: (v) => v.order?.id ?? "",
-  customer_name: (v) => v.order?.name || "friend",
+  customer_name: (v) => v.order?.name || v.name || "friend",
   order_total: (v) => `BDT ${Number(v.order?.total || 0).toLocaleString("en-BD")}`,
   payment_method: (v) => v.labelText || "",
   transaction_id: (v) => v.transaction?.transaction_id || "",
   payment_amount: (v) => `BDT ${Number(v.amount || 0).toLocaleString("en-BD")}`,
   refund_amount: (v) => `BDT ${Number(v.refund?.amount || 0).toLocaleString("en-BD")}`,
   note: (v) => v.note || "",
-  status: (v) => v.order?.status || "",
-  phone: (v) => v.order?.phone || "",
+  status: (v) => v.order?.status || v.status || "",
+  phone: (v) => v.order?.phone || v.phone || "",
+  reset_link: (v) => v.resetLink || "",
+  ticket_subject: (v) => v.ticket?.subject || "",
+  ticket_status: (v) => v.ticket?.status || "",
+  ticket_reply: (v) => v.ticket?.admin_reply || "",
+};
+
+// Sample values used by the admin preview. They never touch real data.
+const SAMPLE_VARS = {
+  order: {
+    id: 1042,
+    name: "Ayesha",
+    total: 2450,
+    phone: "01712345678",
+    status: "shipped",
+  },
+  name: "Ayesha",
+  labelText: "bKash",
+  transaction: { transaction_id: "8N7A2K9Q1" },
+  amount: 2450,
+  refund: { amount: 1200 },
+  note: "Paid twice by mistake",
+  resetLink: "https://your-store.example/reset-password?token=sample-token",
+  ticket: {
+    id: 57,
+    subject: "Where is my order?",
+    status: "in_progress",
+    admin_reply: "We checked with the courier. Your parcel arrives tomorrow.",
+  },
 };
 
 const renderCustom = (template, subject, bodyHtml, vars) => {
@@ -137,12 +169,24 @@ const saveTemplate = async (key, data, adminId) => {
   return result.rows[0];
 };
 
+// Renders the unsaved text from the admin form with sample values.
+const previewTemplate = (key, data = {}) => {
+  if (!KNOWN_KEYS.includes(key)) {
+    const error = new Error("Unknown email template");
+    error.statusCode = 400;
+    throw error;
+  }
+  return renderCustom(key, data.subject, data.body_html, SAMPLE_VARS);
+};
+
 module.exports = {
   KNOWN_KEYS,
   TEMPLATE_INFO,
+  SAMPLE_VARS,
   escapeHtml,
   renderCustom,
   renderTemplate,
   listTemplates,
   saveTemplate,
+  previewTemplate,
 };

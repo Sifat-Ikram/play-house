@@ -23,6 +23,13 @@ import {
   FiLifeBuoy,
   FiTrendingUp,
   FiMail,
+  FiTruck,
+  FiClipboard,
+  FiUserCheck,
+  FiHash,
+  FiAlertTriangle,
+  FiDollarSign,
+  FiPieChart,
 } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
 import { ADMIN_ROLES } from "./roles";
@@ -46,6 +53,17 @@ const NAV = [
   { href: "/admin/categories", label: "Add Category", icon: FiLayers },
   { href: "/admin/colors", label: "Add Colour", icon: FiDroplet },
   { href: "/admin/materials", label: "Add Material", icon: FiBox },
+  { href: "/admin/purchase-orders", label: "Purchase Orders", icon: FiClipboard },
+  { href: "/admin/suppliers", label: "Suppliers", icon: FiTruck },
+  { href: "/admin/customers", label: "Customers", icon: FiUserCheck },
+  {
+    href: "/admin/inventory-alerts",
+    label: "Inventory Alerts",
+    icon: FiAlertTriangle,
+  },
+  { href: "/admin/barcodes", label: "Barcodes", icon: FiHash },
+  { href: "/admin/expenses", label: "Expenses", icon: FiDollarSign },
+  { href: "/admin/finance", label: "Finance", icon: FiPieChart },
   { href: "/admin/orders", label: "Orders", icon: FiShoppingBag },
   {
     href: "/admin/payments",

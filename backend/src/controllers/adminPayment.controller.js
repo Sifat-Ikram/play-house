@@ -1,6 +1,7 @@
 const paymentModel = require("../models/payment.model");
 const paymentService = require("../services/payment.service");
 const lifecycleService = require("../services/paymentLifecycle.service");
+const { logAudit } = require("../services/audit.service");
 
 const fail = (res, error) =>
   res.status(error.statusCode || 500).json({
@@ -57,6 +58,14 @@ const verifyPayment = async (req, res) => {
       req.user.id,
     );
 
+    await logAudit({
+      req,
+      action: approved ? "payment.approved" : "payment.rejected",
+      targetType: "payment",
+      targetId: req.params.id,
+      after: { approved, note: note || null },
+    });
+
     return res.status(200).json({
       success: true,
       message: approved ? "Payment approved" : "Payment rejected",
@@ -85,6 +94,14 @@ const createRefund = async (req, res) => {
       },
       req.user.id,
     );
+
+    await logAudit({
+      req,
+      action: "refund.recorded",
+      targetType: "order",
+      targetId: req.params.id,
+      after: { amount, note: req.body.note || null },
+    });
 
     return res.status(201).json({
       success: true,

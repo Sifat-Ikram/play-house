@@ -26,6 +26,7 @@ const FIELDS = [
   ["whatsapp_url", "WhatsApp URL"],
   ["vat_rate", "VAT % (empty = use environment)"],
   ["gift_wrap_fee", "Gift wrap fee (BDT)"],
+  ["low_stock_threshold", "Low stock alert level (default 5)"],
 ];
 
 const blankCoupon = {
