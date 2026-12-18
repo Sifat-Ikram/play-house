@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FiSearch, FiPrinter, FiSave } from "react-icons/fi";
 import useAdminApi from "@/components/admin/useAdminApi";
 import { toastSuccess } from "@/lib/swal";
@@ -40,11 +40,32 @@ export default function AdminBarcodesPage() {
     }
   };
 
-  const loadProducts = async () => {
-    if (products.length) return;
+  const loadProducts = useCallback(async () => {
     try {
       const json = await api("/admin/products");
       setProducts((json.data || []).map((p) => ({ value: p.id, label: p.name })));
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  const variantOptions = (list) =>
+    list.map((inv) => ({
+      value: inv.id,
+      label: `${inv.color_name || "Default"} · SKU ${inv.sku || "—"} · Stock ${
+        inv.stock_quantity ?? 0
+      } · ${inv.barcode || "no barcode"}`,
+      barcode: inv.barcode || "",
+    }));
+
+  const loadVariants = async (id) => {
+    try {
+      const json = await api(`/admin/products/${id}`);
+      setVariants(variantOptions(json.data?.inventory || []));
     } catch (e) {
       setError(e.message);
     }
@@ -54,21 +75,9 @@ export default function AdminBarcodesPage() {
     setProductId(id);
     setVariantId("");
     setBarcode("");
-    try {
-      const json = await api(`/admin/products/${id}`);
-      const list = json.data?.inventory || [];
-      setVariants(
-        list.map((inv) => ({
-          value: inv.id,
-          label: `${inv.color_name || "Default"} · SKU ${inv.sku || "—"} · ${
-            inv.barcode || "no barcode"
-          }`,
-        })),
-      );
-      setFound(null);
-    } catch (e) {
-      setError(e.message);
-    }
+    setVariants([]);
+    setFound(null);
+    if (id) await loadVariants(id);
   };
 
   const chooseVariant = (id) => {
@@ -76,6 +85,7 @@ export default function AdminBarcodesPage() {
     const row = variants.find((v) => String(v.value) === String(id));
     setBarcode(row?.barcode || "");
   };
+
 
   const saveBarcode = async () => {
     if (!variantId) return setError("Choose a variant first");
@@ -87,11 +97,18 @@ export default function AdminBarcodesPage() {
         body: { barcode },
       });
       toastSuccess("Barcode saved");
-      setFound({
-        ...json.data,
-        product_name: products.find((p) => String(p.value) === String(productId))?.label,
-      });
-      await chooseProduct(productId);
+      const productName = products.find(
+        (p) => String(p.value) === String(productId),
+      )?.label;
+      try {
+        const detail = await api(`/admin/products/${productId}`);
+        const list = detail.data?.inventory || [];
+        setVariants(variantOptions(list));
+        const row = list.find((inv) => String(inv.id) === String(variantId));
+        setFound({ ...(row || json.data), product_name: productName });
+      } catch {
+        setFound({ ...json.data, product_name: productName });
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -185,20 +202,35 @@ export default function AdminBarcodesPage() {
             Set a barcode
           </h2>
           <div className="space-y-3">
-            <Field label="Product">
+            <Field label="Product" hint="Search by product title.">
               <SearchableSelect
                 options={products}
                 value={productId}
                 onChange={chooseProduct}
-                placeholder="Choose product"
+                placeholder={products.length ? "Choose product" : "Loading products..."}
+                searchPlaceholder="Search product title..."
               />
             </Field>
-            <Field label="Variant">
+            <Field
+              label="Variant"
+              hint={
+                productId && variants.length === 0
+                  ? "This product has no variants yet. Add inventory on the product page."
+                  : "Each variant is one inventory item."
+              }
+            >
               <SearchableSelect
                 options={variants}
                 value={variantId}
                 onChange={chooseVariant}
-                placeholder="Choose variant"
+                placeholder={
+                  !productId
+                    ? "Choose a product first"
+                    : variants.length === 0
+                      ? "No variants"
+                      : "Choose variant"
+                }
+                searchPlaceholder="Search variant..."
               />
             </Field>
             <Field label="Barcode" hint="Leave empty to clear it. Each barcode can be used once.">
@@ -210,14 +242,6 @@ export default function AdminBarcodesPage() {
               />
             </Field>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={loadProducts}
-                className="rounded-full border px-4 py-2 text-xs font-bold"
-                style={{ borderColor: "var(--ph-border)" }}
-              >
-                Load product list
-              </button>
               <button
                 type="button"
                 onClick={saveBarcode}

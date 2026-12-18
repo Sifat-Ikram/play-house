@@ -27,6 +27,7 @@ const socialLinks = [
 const careLinks = [
   { label: "Contact Us", href: "/contact" },
   { label: "Support", href: "/support" },
+  { label: "Track Order", href: "/track" },
   { label: "Privacy Policy", href: "/privacy-policy" },
   { label: "Terms of Service", href: "/terms" },
   { label: "Shipping & Returns", href: "/shipping-returns" },

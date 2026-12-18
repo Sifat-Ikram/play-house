@@ -102,6 +102,11 @@ export const AuthProvider = ({ children }) => {
 
     clearAuth();
     setUser(null);
+
+    // After logout, always go back to the home page (customer and admin).
+    if (typeof window !== "undefined" && window.location.pathname !== "/") {
+      window.location.replace("/");
+    }
   }, []);
 
   const refreshAccessToken = useCallback(async () => {

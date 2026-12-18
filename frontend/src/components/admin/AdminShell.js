@@ -88,12 +88,6 @@ const NAV = [
     adminOnly: true,
   },
   { href: "/admin/carts", label: "Carts", icon: FiShoppingCart },
-  {
-    href: "/admin/settings",
-    label: "Store Settings",
-    icon: FiSettings,
-    adminOnly: true,
-  },
   { href: "/admin/support", label: "Support", icon: FiLifeBuoy },
   {
     href: "/admin/email-templates",
@@ -107,6 +101,7 @@ const NAV = [
     icon: FiTrendingUp,
     adminOnly: true,
   },
+  { href: "/admin/settings", label: "Settings", icon: FiSettings },
 ];
 
 const AdminShell = ({ children }) => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FiSearch, FiPackage } from "react-icons/fi";
 import { useAuth } from "@/provider/AuthProvider";
 import { getGuestOrders } from "@/lib/guestOrders";
@@ -21,6 +22,9 @@ const inputSt = {
 
 export default function TrackContent() {
   const { authFetch, isLoggedIn, isLoading } = useAuth();
+  const searchParams = useSearchParams();
+  const orderParam = searchParams.get("order");
+  const guestTokenRef = useRef(null);
 
   const [orderId, setOrderId] = useState("");
   const [phone, setPhone] = useState("");
@@ -98,7 +102,16 @@ export default function TrackContent() {
         return;
       }
 
+      // An old verification token expired. Ask for a fresh code.
+      if (res.status === 401 && token) {
+        guestTokenRef.current = null;
+        await sendOtp(id, ph);
+        setData(null);
+        return;
+      }
+
       if (!res.ok) throw new Error(json.message || "Order not found");
+      if (token) guestTokenRef.current = { id: Number(id), token };
       setOtp(null);
       setData(json.data);
       setSource({ type: "guest", id, phone: ph });
@@ -143,7 +156,14 @@ export default function TrackContent() {
 
   const refresh = () => {
     if (source?.type === "mine") loadMine(source.id);
-    else if (source?.type === "guest") loadGuest(source.id, source.phone);
+    else if (source?.type === "guest") {
+      const saved = guestTokenRef.current;
+      loadGuest(
+        source.id,
+        source.phone,
+        saved?.id === Number(source.id) ? saved.token : "",
+      );
+    }
   };
 
   const submit = (e) => {
@@ -152,6 +172,31 @@ export default function TrackContent() {
       return setError("Enter your order number and phone");
     loadGuest(orderId.trim().replace("#", ""), phone.trim());
   };
+
+  // After checkout the page opens with ?order=ID. Open that order at once so
+  // the customer (logged in or guest) sees the status without an extra click.
+  const autoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (autoOpenedRef.current || !orderParam || isLoading) return;
+    autoOpenedRef.current = true;
+
+    if (isLoggedIn) {
+      loadMine(orderParam);
+      return;
+    }
+
+    const saved = getGuestOrders().find(
+      (o) => String(o.id) === String(orderParam),
+    );
+    if (saved) {
+      setOrderId(String(saved.id));
+      setPhone(saved.phone);
+      loadGuest(saved.id, saved.phone);
+    } else {
+      setOrderId(String(orderParam));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderParam, isLoading, isLoggedIn]);
 
   const invoiceHref = data ? `/orders/${data.id}/invoice` : null;
   const list = isLoggedIn
@@ -163,7 +208,14 @@ export default function TrackContent() {
     : guest.map((o) => ({
         id: o.id,
         sub: new Date(o.at).toLocaleDateString("en-GB"),
-        run: () => loadGuest(o.id, o.phone),
+        run: () => {
+          const saved = guestTokenRef.current;
+          return loadGuest(
+            o.id,
+            o.phone,
+            saved?.id === Number(o.id) ? saved.token : "",
+          );
+        },
       }));
 
   return (

@@ -173,7 +173,7 @@ This store is built in four phases. Each phase is checked before the next one st
 - Promotional campaigns on top of the existing coupons: dates, limits, eligibility.
 - Abandoned cart recovery emails.
 - Loyalty points and a referral program.
-- Curated toy collections and age/occasion landing pages.
+- Curated toy collections.
 - Toy bundle builder.
 
 ### Phase 3: Business Operations and Admin Management: ✅ Done

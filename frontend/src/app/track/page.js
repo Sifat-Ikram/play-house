@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import TrackContent from "@/components/pages/track/TrackContent";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Track Order | Play House",
@@ -8,7 +11,9 @@ export const metadata = {
 export default function TrackPage() {
   return (
     <main className="min-h-screen bg-[var(--ph-bg)]">
-      <TrackContent />
+      <Suspense fallback={null}>
+        <TrackContent />
+      </Suspense>
     </main>
   );
 }

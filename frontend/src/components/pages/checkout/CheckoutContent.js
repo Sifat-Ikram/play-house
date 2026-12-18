@@ -383,7 +383,7 @@ const CheckoutContent = ({ initialProfile }) => {
         ).toLocaleString()}</strong> ready on delivery.<br/>We emailed the details to ${email.trim()}.`,
         confirmButtonText: "Track my order",
       }).then(() => {
-        router.push("/track");
+        router.push(`/track?order=${order.id}`);
       });
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
@@ -438,7 +438,7 @@ const CheckoutContent = ({ initialProfile }) => {
           .toUpperCase()}</strong> for order <strong>#${order.id}</strong>.<br/>We will check it and email you shortly.`,
         confirmButtonText: "Track my order",
       });
-      router.push("/track");
+      router.push(`/track?order=${order.id}`);
     } catch (err) {
       if (order) {
         // The order exists, so keep it and let the customer retry the TrxID.
@@ -485,7 +485,7 @@ const CheckoutContent = ({ initialProfile }) => {
           text: `${err.message}. Open Track order and press "Pay with card" to try again.`,
           confirmButtonText: "Track my order",
         });
-        router.push("/track");
+        router.push(`/track?order=${order.id}`);
       } else {
         setModalError(err.message || "Could not place the order");
       }
@@ -537,7 +537,7 @@ const CheckoutContent = ({ initialProfile }) => {
         confirmButtonText: "Track my order",
       });
 
-      router.push("/track");
+      router.push(`/track?order=${placedOrder.id}`);
     } catch (err) {
       setManualError(err.message || "Could not submit the payment");
     } finally {

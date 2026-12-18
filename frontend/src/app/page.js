@@ -18,6 +18,19 @@ export default function Home() {
         <CategorySection />
         <ShopByAge />
         <NewArrival />
+        <PlayHouseCTA
+          badge="Gift Finder"
+          titleStart="Find the"
+          highlight="perfect gift"
+          titleEnd=" in seconds!"
+          text="Tell us the age, interest, occasion and budget. We pick toys that fit."
+          primaryHref="/gift-finder"
+          primaryLabel="Open Gift Finder"
+          secondaryHref="/product"
+          secondaryLabel="Explore Toys"
+          emoji="🧸"
+          colour="#35EFF2"
+        />
         <ShopByInterest />
         <FeaturedCollection />
         <ShopByOccasion />

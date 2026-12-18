@@ -18,7 +18,7 @@ import {
   IoPersonOutline,
   IoLogOutOutline,
 } from "react-icons/io5";
-import { FiBarChart2, FiHeart } from "react-icons/fi";
+import { FiBarChart2, FiHeart, FiGift } from "react-icons/fi";
 
 import logo from "@/assets/navbarLogo.webp";
 import useCategory from "@/hooks/useCategory";
@@ -507,6 +507,17 @@ const Navbar = () => {
 
             <li>
               <Link
+                href="/rewards"
+                onClick={handleLinkClick}
+                className={`${mobileLinkClass("/rewards")} justify-start gap-2`}
+              >
+                <FiGift className="text-lg" />
+                {t("Rewards")}
+              </Link>
+            </li>
+
+            <li>
+              <Link
                 href="/track"
                 onClick={handleLinkClick}
                 className={mobileLinkClass("/track")}
@@ -856,6 +867,33 @@ const Navbar = () => {
                     >
                       <IoCartOutline className="text-[18px]" />
                       {t("My Orders")}
+                    </Link>
+
+                    <Link
+                      href="/rewards"
+                      onClick={handleLinkClick}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-primary-soft)] hover:text-[var(--ph-text)]"
+                    >
+                      <FiGift className="text-[18px]" />
+                      {t("Rewards")}
+                    </Link>
+
+                    <Link
+                      href="/wishlist"
+                      onClick={handleLinkClick}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-primary-soft)] hover:text-[var(--ph-text)]"
+                    >
+                      <FiHeart className="text-[18px]" />
+                      {t("Wishlist")}
+                    </Link>
+
+                    <Link
+                      href="/compare"
+                      onClick={handleLinkClick}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ph-text-soft)] transition-colors hover:bg-[var(--ph-primary-soft)] hover:text-[var(--ph-text)]"
+                    >
+                      <FiBarChart2 className="text-[18px]" />
+                      {t("Compare")}
                     </Link>
 
                     <button
